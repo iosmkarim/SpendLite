@@ -12,12 +12,24 @@ struct TransactionRowView: View {
     
     private var category: ExpenseCategory { item.categoryKind }
 
+    // Savings entries (money put into / taken out of a goal) get their own look.
+    private var icon: String { item.isSaving ? "banknote.fill" : category.systemImage }
+    private var color: Color { item.isSaving ? .savings : category.color }
+    private var pill: String {
+        guard item.isSaving else { return category.name }
+        return item.amount >= 0 ? "Saved" : "Withdrawn"
+    }
+    private var spokenAmount: String {
+        guard item.isSaving else { return "spent \(item.amount.asCurrency())" }
+        return item.amount >= 0 ? "saved \(item.amount.asCurrency())" : "took out \((-item.amount).asCurrency())"
+    }
+
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: category.systemImage)
+            Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(category.color)
-                .iconTile(category.color)
+                .foregroundStyle(color)
+                .iconTile(color)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title)
@@ -26,12 +38,12 @@ struct TransactionRowView: View {
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(category.name)
+                    Text(pill)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(category.color)
+                        .foregroundStyle(color)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(category.color.opacity(0.12))
+                        .background(color.opacity(0.12))
                         .clipShape(Capsule())
 
                     Text(ExpenseDate.label(for: item.date))
@@ -53,7 +65,7 @@ struct TransactionRowView: View {
             // Let the formatter place the minus sign (locale-correct, e.g. "-$5.40").
             Text((-item.amount).asCurrency())
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(item.isSaving ? Color.savings : Color.primary)
         }
         .padding(14)
         .cardStyle()
@@ -61,7 +73,7 @@ struct TransactionRowView: View {
         // (instead of separate stops and "minus 4 dollars 75").
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(item.title), \(category.name), \(ExpenseDate.label(for: item.date)), spent \(item.amount.asCurrency())\(item.isRecurring ? ", recurring" : "")"
+            "\(item.title), \(pill), \(ExpenseDate.label(for: item.date)), \(spokenAmount)\(item.isRecurring ? ", recurring" : "")"
         )
     }
 }

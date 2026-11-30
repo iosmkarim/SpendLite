@@ -26,7 +26,7 @@ struct ExpensesCSV: Transferable {
             lines.append([
                 Self.dateFormatter.string(from: item.date),
                 Self.escape(item.title),
-                Self.escape(item.categoryKind.name),
+                Self.escape(item.isSaving ? SavingsGoal.categoryName : item.categoryKind.name),
                 item.amount.formatted(.number.grouping(.never).precision(.fractionLength(2)).locale(Locale(identifier: "en_US_POSIX"))),
                 currencyCode,
             ].joined(separator: ","))

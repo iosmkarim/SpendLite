@@ -10,6 +10,7 @@ struct TransactionSection: Identifiable, Equatable {
     /// The first moment of the month; also used as a stable id.
     let monthStart: Date
     let title: String
+    /// Money spent in this section (savings entries are listed but not counted).
     let total: Double
     let items: [ExpenseItem]
 
@@ -34,7 +35,7 @@ struct TransactionSection: Identifiable, Equatable {
                 TransactionSection(
                     monthStart: monthStart,
                     title: monthStart.formatted(style),
-                    total: items.reduce(0) { $0 + $1.amount },
+                    total: items.filter { !$0.isSaving }.reduce(0) { $0 + $1.amount }, // spending only
                     items: items.sorted { $0.date > $1.date }
                 )
             }

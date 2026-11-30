@@ -32,7 +32,7 @@ final class InsightsViewModel: ObservableObject {
         expenses.expensesPublisher
             .combineLatest($period, refreshTrigger)
             .map { items, period, _ in
-                InsightsSummary.make(period: period, expenses: items, now: now(), calendar: calendar)
+                InsightsSummary.make(period: period, expenses: items.filter { !$0.isSaving }, now: now(), calendar: calendar)
             }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.summary = $0 }

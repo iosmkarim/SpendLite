@@ -14,13 +14,17 @@ struct HomeScreen: View {
     @State private var showingBudgetEditor = false
     @State private var budgetText = ""
     @StateObject private var viewModel: HomeViewModel
+    @StateObject private var goalsViewModel: GoalsViewModel
+    @State private var goalSheet: GoalSheet?
     private let expenses: ExpenseRepository
     private let recurring: RecurringExpenseRepository?
 
-    init(expense: ExpenseRepository, budget: BudgetRepository, recurring: RecurringExpenseRepository? = nil) {
+    init(expense: ExpenseRepository, budget: BudgetRepository, goals: SavingsGoalRepository,
+         recurring: RecurringExpenseRepository? = nil) {
         self.expenses = expense
         self.recurring = recurring
         _viewModel = StateObject(wrappedValue: HomeViewModel(expenses: expense, budget: budget))
+        _goalsViewModel = StateObject(wrappedValue: GoalsViewModel(goals: goals, expenses: expense))
     }
 
     private func openAddIfRequested() {
@@ -63,6 +67,10 @@ struct HomeScreen: View {
                     onInsights: { nav.goToInsights() }
                 )
                 .padding(.horizontal)
+
+                // Savings goals (their own screens are pushed from here)
+                HomeGoalsSection(viewModel: goalsViewModel, sheet: $goalSheet)
+                    .padding(.horizontal)
 
                 // Recent transactions
                 if !viewModel.recentExpenses.isEmpty {
@@ -127,6 +135,13 @@ struct HomeScreen: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
+        }
+        .goalSheets($goalSheet, viewModel: goalsViewModel)
+        .navigationDestination(for: GoalRoute.self) { route in
+            switch route {
+            case .list: GoalsListScreen(viewModel: goalsViewModel)
+            case .detail(let id): GoalDetailScreen(goalID: id, viewModel: goalsViewModel)
+            }
         }
         // The greeting header acts as the page title, so hide the (empty) nav bar.
         .toolbar(.hidden, for: .navigationBar)
@@ -229,12 +244,19 @@ private struct BudgetCardView: View {
     let onEdit: () -> Void
 
     // MARK: - Derived values (all budget maths lives in HomeSummary)
-    private var spent: Double { summary?.totalSpent ?? 0 }
+    private var spent: Double { summary?.spending ?? 0 }
+    private var saved: Double { summary?.saved ?? 0 }
     private var status: HomeSummary.Status { summary?.status ?? .onTrack }
 
-    /// Share of the budget spent for the ring (0...1). It fills up as you spend; full when over.
-    private var spentProgress: Double {
+    /// Share of the budget used for the ring (0...1), spending and savings together. Full when over.
+    private var usedProgress: Double {
         min(1, max(0, summary?.progress ?? 0))
+    }
+
+    /// The part of the ring that is money saved to goals (drawn in lilac after the spending part).
+    private var savedProgress: Double {
+        guard let summary, summary.monthlyBudget > 0, saved > 0 else { return 0 }
+        return min(usedProgress, saved / summary.monthlyBudget)
     }
 
     private var spentLabel: String {
@@ -242,7 +264,7 @@ private struct BudgetCardView: View {
     }
 
     private var totalSpentLabel: some View {
-        Text("Total Spent")
+        Text(saved > 0 ? "Spent" : "Total Spent")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
             .fixedSize()
@@ -327,10 +349,11 @@ private struct BudgetCardView: View {
 
                 Spacer()
 
-                ProgressRingView(progress: spentProgress, label: spentLabel, caption: "spent", color: statusColor)
+                ProgressRingView(progress: usedProgress, label: spentLabel, caption: saved > 0 ? "used" : "spent",
+                                 color: statusColor, savedProgress: savedProgress)
                     .frame(width: 76, height: 76)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(spentLabel) of budget spent")
+                    .accessibilityLabel("\(spentLabel) of budget \(saved > 0 ? "used, including savings" : "spent")")
             }
 
             // Side by side when it fits; stacked at large text sizes instead of truncating.
@@ -349,6 +372,23 @@ private struct BudgetCardView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(Color.insetBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+            if saved != 0 {
+                HStack {
+                    Label("Saved to goals", systemImage: "banknote.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.savings)
+                    Spacer()
+                    Text(saved.asCurrency())
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.savings)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Color.savings.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("home.budget.saved")
+            }
         }
         .padding(20)
         .cardStyle(cornerRadius: 24)
@@ -361,6 +401,8 @@ private struct ProgressRingView: View {
     let label: String
     var caption: String? = nil
     var color: Color = .green
+    /// The last part of `progress` that is savings, drawn in lilac.
+    var savedProgress: Double = 0
 
     var body: some View {
         ZStack {
@@ -373,6 +415,14 @@ private struct ProgressRingView: View {
                 .stroke(style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .foregroundStyle(color)
+
+            if savedProgress > 0 {
+                Circle()
+                    .trim(from: max(0, progress - savedProgress), to: progress)
+                    .stroke(style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .foregroundStyle(Color.savings)
+            }
 
             VStack(spacing: 0) {
                 Text(label)
@@ -501,15 +551,17 @@ private struct RecentTransactionsSectionView: View {
 #Preview("With expenses") {
     let container = AppContainer.preview()
     NavigationStack {
-        HomeScreen(expense: container.expenses, budget: container.budget)
+        HomeScreen(expense: container.expenses, budget: container.budget, goals: container.goals)
     }
     .environmentObject(NavCoordinator())
+    .environmentObject(container.pro)
 }
 
 #Preview("Empty") {
     let container = AppContainer(inMemory: true)
     NavigationStack {
-        HomeScreen(expense: container.expenses, budget: container.budget)
+        HomeScreen(expense: container.expenses, budget: container.budget, goals: container.goals)
     }
     .environmentObject(NavCoordinator())
+    .environmentObject(container.pro)
 }
