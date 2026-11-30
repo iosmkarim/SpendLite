@@ -201,7 +201,9 @@ struct TransactionsScreen: View {
             TransactionRowView(item: item)
         }
         .buttonStyle(.pressableCard)
-        .accessibilityHint("Double-tap to edit")
+        // Savings entries are managed from their goal (Home → Savings goals); here they can only be deleted.
+        .disabled(item.isSaving)
+        .accessibilityHint(item.isSaving ? "" : "Double-tap to edit")
         .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
@@ -214,10 +216,12 @@ struct TransactionsScreen: View {
         }
         // Same actions for people who don't swipe (long press, VoiceOver actions menu).
         .contextMenu {
-            Button {
-                activeSheet = .edit(item)
-            } label: {
-                Label("Edit", systemImage: "pencil")
+            if !item.isSaving {
+                Button {
+                    activeSheet = .edit(item)
+                } label: {
+                    Label("Edit", systemImage: "pencil")
+                }
             }
             Button(role: .destructive) {
                 viewModel.delete(item)

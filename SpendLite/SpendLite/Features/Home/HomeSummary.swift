@@ -9,20 +9,27 @@ import Foundation
 
 struct HomeSummary: Equatable {
     let monthlyBudget: Double
+    /// Everything that counts against the budget this month: spending plus money saved to goals.
     let totalSpent: Double
+    /// Net money put into savings goals this month (part of `totalSpent`; negative if more was taken out).
+    var saved: Double = 0
+
+    /// Spending only, without savings.
+    var spending: Double { totalSpent - saved }
 
     /// Builds the summary for the calendar month containing `date`,
-    /// counting only expenses dated in that month.
+    /// counting only expenses dated in that month. Money saved to goals counts too,
+    /// so "remaining" is what's really left to spend.
     static func forMonth(
         containing date: Date,
         expenses: [ExpenseItem],
         monthlyBudget: Double,
         calendar: Calendar = .current
     ) -> HomeSummary {
-        let spentThisMonth = expenses
-            .filter { calendar.isDate($0.date, equalTo: date, toGranularity: .month) }
-            .reduce(0) { $0 + $1.amount }
-        return HomeSummary(monthlyBudget: monthlyBudget, totalSpent: spentThisMonth)
+        let thisMonth = expenses.filter { calendar.isDate($0.date, equalTo: date, toGranularity: .month) }
+        let total = thisMonth.reduce(0) { $0 + $1.amount }
+        let saved = thisMonth.filter(\.isSaving).reduce(0) { $0 + $1.amount }
+        return HomeSummary(monthlyBudget: monthlyBudget, totalSpent: total, saved: saved)
     }
 
     enum Status: Equatable {

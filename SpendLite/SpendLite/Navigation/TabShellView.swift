@@ -24,7 +24,8 @@ struct TabShellView: View {
         TabView(selection: $nav.selectedTab) {
             // Home
             makeTab(.home, title: "Home", systemImage: "house.fill", navTitle: "Home") {
-                HomeScreen(expense: container.expenses, budget: container.budget, recurring: container.recurring)
+                HomeScreen(expense: container.expenses, budget: container.budget, goals: container.goals,
+                           recurring: container.recurring)
             }
 
             // Transactions (adding lives on Home's card and the + here, so there's no Add tab)

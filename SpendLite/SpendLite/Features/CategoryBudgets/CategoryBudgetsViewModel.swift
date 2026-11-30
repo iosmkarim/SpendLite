@@ -26,7 +26,7 @@ final class CategoryBudgetsViewModel: ObservableObject {
             .sink { [weak self] items, limits, monthly in
                 self?.limits = limits
                 self?.monthlyBudget = monthly
-                self?.rows = CategoryBudgetSummary.rows(expenses: items, limits: limits, now: now(), calendar: calendar)
+                self?.rows = CategoryBudgetSummary.rows(expenses: items.filter { !$0.isSaving }, limits: limits, now: now(), calendar: calendar)
             }
             .store(in: &cancellables)
     }

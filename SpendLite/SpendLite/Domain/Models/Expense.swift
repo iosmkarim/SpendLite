@@ -15,6 +15,11 @@ struct ExpenseItem: Identifiable, Equatable {
     let category: String
     /// The recurring expense that created this one, or nil if it was added by hand.
     var recurringID: UUID? = nil
+    /// Set when this is money put into (positive) or taken out of (negative) a savings goal.
+    /// Savings count against the monthly budget but aren't spending, so Insights and
+    /// category budgets leave them out.
+    var goalID: UUID? = nil
 
     var isRecurring: Bool { recurringID != nil }
+    var isSaving: Bool { goalID != nil }
 }

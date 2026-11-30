@@ -18,6 +18,9 @@ extension Color {
     static let brandStart = Color(light: UIColor(hex: 0x5B4FE9), dark: UIColor(hex: 0x4F46D8))
     static let brandEnd = Color(light: UIColor(hex: 0x9B5CF6), dark: UIColor(hex: 0x8B4FE6))
 
+    /// Savings goals and money saved (lilac): set apart from the indigo brand and the category colours.
+    static let savings = Color(light: UIColor(hex: 0xA45BD6), dark: UIColor(hex: 0xD0A2F7))
+
     // MARK: Surfaces
 
     /// Page background: clean white / deep indigo-black.

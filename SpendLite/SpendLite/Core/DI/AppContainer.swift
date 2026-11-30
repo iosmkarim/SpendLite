@@ -22,6 +22,8 @@ final class AppContainer {
     /// Optional per-category monthly limits (Settings → Category budgets).
     let categoryBudgets: CategoryBudgetRepository
     let recurring: RecurringExpenseRepository
+    /// Savings goals (Home → Savings goals). The money in them is stored with the expenses.
+    let goals: SavingsGoalRepository
     /// Keeps the Home Screen widget in sync. Nil for in-memory containers (tests, previews)
     /// so they never overwrite what the real widget shows.
     let widgetSync: WidgetSync?
@@ -41,6 +43,7 @@ final class AppContainer {
         self.coreData = CoreDataStack(inMemory: inMemory)
         self.expenses = CoreDataExpenseRepository(stack: coreData)
         self.recurring = CoreDataRecurringExpenseRepository(stack: coreData)
+        self.goals = CoreDataSavingsGoalRepository(stack: coreData)
         // In-memory containers (previews/tests) get a throwaway defaults suite
         // so they never read or overwrite the real budget.
         let defaults = existingDefaults ?? (inMemory

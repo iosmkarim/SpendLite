@@ -58,7 +58,8 @@ struct TransactionFilter: Equatable {
     private var trimmedSearch: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     func matches(_ item: ExpenseItem, now: Date = .now, calendar: Calendar = .current) -> Bool {
-        if !categories.isEmpty, !categories.contains(item.categoryKind) { return false }
+        // Savings entries aren't spending, so they never match a category filter.
+        if !categories.isEmpty, item.isSaving || !categories.contains(item.categoryKind) { return false }
         if let interval = dateRange.interval(now: now, calendar: calendar),
            !(item.date >= interval.start && item.date < interval.end) {
             return false
@@ -75,7 +76,7 @@ struct TransactionFilter: Equatable {
         let amount = item.amount.formatted(
             .number.grouping(.never).precision(.fractionLength(2)).locale(Locale(identifier: "en_US_POSIX"))
         )
-        let haystack = [item.title, item.categoryKind.name]
+        let haystack = [item.title, item.isSaving ? SavingsGoal.categoryName : item.categoryKind.name]
 
         return words.allSatisfy { word in
             if haystack.contains(where: { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }) {

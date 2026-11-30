@@ -155,6 +155,7 @@ final class CoreDataExpenseRepository: ExpenseRepository {
         obj.setValue(expense.amount, forKey: "amount")
         obj.setValue(expense.category, forKey: "category")
         obj.setValue(expense.recurringID, forKey: "recurringID")
+        obj.setValue(expense.goalID, forKey: "goalID")
     }
 
     private static func object(withID id: UUID, in context: NSManagedObjectContext) throws -> NSManagedObject? {
@@ -193,7 +194,8 @@ final class CoreDataExpenseRepository: ExpenseRepository {
                 let amount = (obj.value(forKey: "amount") as? Double) ?? 0
                 return ExpenseItem(
                     id: id, date: date, title: title, amount: amount, category: category,
-                    recurringID: obj.value(forKey: "recurringID") as? UUID
+                    recurringID: obj.value(forKey: "recurringID") as? UUID,
+                    goalID: obj.value(forKey: "goalID") as? UUID
                 )
                 
             }

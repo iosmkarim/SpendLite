@@ -32,6 +32,8 @@ struct ProPaywallView: View {
                          detail: "Snap a receipt and the amount, store and date fill themselves in.")
                     Perk(icon: "arrow.triangle.2.circlepath", color: .orange, title: "Unlimited recurring expenses",
                          detail: "Free includes \(ProStore.freeRecurringLimit). Add every bill and subscription you have.")
+                    Perk(icon: "banknote.fill", color: .green, title: "Unlimited savings goals",
+                         detail: "Free includes \(ProStore.freeGoalLimit). Save for everything at once.")
                     Perk(icon: "rectangle.3.group.fill", color: .pink, title: "More widgets",
                          detail: "Medium Home Screen widget with recent spending, plus Lock Screen widgets.")
                     Perk(icon: "heart.fill", color: .red, title: "Support an indie app",
