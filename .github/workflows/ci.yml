@@ -1,0 +1,62 @@
+name: CI
+
+# Every PR and push to main: Release build + unit tests.
+# UI tests (slow, ~12 min) run on pushes to main and on demand.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: SpendLite
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Pick an iPhone simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j \
+            | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r,l in sorted(d.items(), reverse=True) if 'iOS' in r for x in l if x['name'].startswith('iPhone')))")
+          echo "SIM_ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$ID"
+
+      - name: Release build (what the App Store gets)
+        run: |
+          xcodebuild build -project SpendLite.xcodeproj -scheme SpendLite \
+            -configuration Release -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO | tail -20
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project SpendLite.xcodeproj -scheme SpendLite \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -parallel-testing-enabled NO -only-testing:SpendLiteTests \
+            CODE_SIGNING_ALLOWED=NO | grep -E "✔|✘|error:|Test run|TEST (SUCCEEDED|FAILED)"
+
+      - name: UI tests
+        if: github.event_name != 'pull_request'
+        run: |
+          set -o pipefail
+          xcodebuild test -project SpendLite.xcodeproj -scheme SpendLite \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -parallel-testing-enabled NO -only-testing:SpendLiteUITests \
+            -skip-testing:SpendLiteUITests/SpendLiteUITestsLaunchTests \
+            CODE_SIGNING_ALLOWED=NO | grep -E "Test Case|error:|Executed|TEST (SUCCEEDED|FAILED)"
