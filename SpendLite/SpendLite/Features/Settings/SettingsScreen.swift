@@ -121,7 +121,7 @@ struct SettingsScreen: View {
             if let message = pro.message {
                 Text(message)
             } else if !pro.isPro {
-                Text("Receipt scan, unlimited recurring expenses and more widgets. One-time purchase.")
+                Text("Receipt scan, more widgets, and unlimited recurring expenses, goals, incomes and debts. One-time purchase.")
             }
         }
         .listRowBackground(Color.formRowBackground)
@@ -343,6 +343,16 @@ struct SettingsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings.showOnboarding")
+
+            #if DEBUG
+            // Debug builds only: never in TestFlight / App Store builds.
+            NavigationLink {
+                DeveloperScreen()
+            } label: {
+                SettingsRow(icon: "hammer.fill", color: .gray, title: "Developer") { EmptyView() }
+            }
+            .accessibilityIdentifier("settings.developer")
+            #endif
         }
         .listRowBackground(Color.formRowBackground)
     }
