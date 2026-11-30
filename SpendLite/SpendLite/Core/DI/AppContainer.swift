@@ -26,6 +26,8 @@ final class AppContainer {
     let goals: SavingsGoalRepository
     /// Income sources and logged payments (Settings → Income, Home).
     let income: IncomeStore
+    /// Credit cards, loans and money borrowed, with repayments (Settings → Debts, Home).
+    let debts: DebtStore
     /// Keeps the Home Screen widget in sync. Nil for in-memory containers (tests, previews)
     /// so they never overwrite what the real widget shows.
     let widgetSync: WidgetSync?
@@ -55,6 +57,7 @@ final class AppContainer {
         self.budget = UserDefaultsBudgetRepository(defaults: defaults)
         self.categoryBudgets = UserDefaultsCategoryBudgetRepository(defaults: defaults)
         self.income = IncomeStore(stack: coreData, defaults: defaults)
+        self.debts = DebtStore(stack: coreData)
         self.widgetSync = inMemory ? nil : WidgetSync(expenses: expenses, budget: budget)
         self.appLock = AppLock(store: defaults, authenticator: authenticator)
         self.notifications = NotificationManager(

@@ -20,6 +20,8 @@ extension Color {
 
     /// Savings goals and money saved (lilac): set apart from the indigo brand and the category colours.
     static let savings = Color(light: UIColor(hex: 0xA45BD6), dark: UIColor(hex: 0xD0A2F7))
+    /// Debts (credit cards, loans): a calm coral, distinct from the over-budget red.
+    static let debt = Color(light: UIColor(hex: 0xE0704F), dark: UIColor(hex: 0xF2967A))
 
     // MARK: Surfaces
 

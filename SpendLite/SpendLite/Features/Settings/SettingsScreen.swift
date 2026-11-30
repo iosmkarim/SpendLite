@@ -150,6 +150,13 @@ struct SettingsScreen: View {
             }
             .accessibilityIdentifier("settings.income")
 
+            NavigationLink {
+                DebtsFromSettings(expenses: expenses, goals: goals)
+            } label: {
+                SettingsRow(icon: "creditcard.fill", color: .debt, title: "Debts") { EmptyView() }
+            }
+            .accessibilityIdentifier("settings.debts")
+
             if let categoryBudgets {
                 NavigationLink {
                     CategoryBudgetsScreen(expenses: expenses, budget: budget, categoryBudgets: categoryBudgets)
@@ -391,4 +398,15 @@ private struct SettingsRow<Trailing: View>: View {
     .environmentObject(AppContainer.preview().notifications)
     .environmentObject(AppContainer.preview().pro)
     .environmentObject(NavCoordinator())
+}
+
+/// Debts opened from Settings (owns the activity it needs).
+private struct DebtsFromSettings: View {
+    @StateObject private var activity: IncomeActivity
+
+    init(expenses: ExpenseRepository, goals: SavingsGoalRepository?) {
+        _activity = StateObject(wrappedValue: IncomeActivity(expenses: expenses, goals: goals))
+    }
+
+    var body: some View { DebtListScreen(activity: activity) }
 }

@@ -34,8 +34,8 @@ struct ProPaywallView: View {
                          detail: "Free includes \(ProStore.freeRecurringLimit). Add every bill and subscription you have.")
                     Perk(icon: "banknote.fill", color: .green, title: "Unlimited savings goals",
                          detail: "Free includes \(ProStore.freeGoalLimit). Save for everything at once.")
-                    Perk(icon: "dollarsign.arrow.circlepath", color: .teal, title: "Multiple incomes",
-                         detail: "Track a salary and side income separately: what came in, what you spent and saved from each.")
+                    Perk(icon: "dollarsign.arrow.circlepath", color: .teal, title: "Multiple incomes and debts",
+                         detail: "Track a salary and side income separately, and every card or loan you're paying off.")
                     Perk(icon: "rectangle.3.group.fill", color: .pink, title: "More widgets",
                          detail: "Medium Home Screen widget with recent spending, plus Lock Screen widgets.")
                     Perk(icon: "heart.fill", color: .red, title: "Support an indie app",

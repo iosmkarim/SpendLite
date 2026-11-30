@@ -156,6 +156,7 @@ struct IncomeCardView: View {
 /// "Income" on Home: this month for each source, or a prompt to add one.
 struct HomeIncomeSection: View {
     @EnvironmentObject private var income: IncomeStore
+    @EnvironmentObject private var debts: DebtStore
     @ObservedObject var activity: IncomeActivity
     let expenses: ExpenseRepository
     let goals: SavingsGoalRepository?
@@ -208,7 +209,7 @@ struct HomeIncomeSection: View {
                     NavigationLink {
                         IncomeDetailScreen(sourceID: source.id, activity: activity)
                     } label: {
-                        IncomeCardView(summary: activity.summary(for: source, month: .now, store: income))
+                        IncomeCardView(summary: activity.summary(for: source, month: .now, store: income, debts: debts))
                     }
                     .buttonStyle(.pressableCard)
                 }
@@ -223,6 +224,7 @@ struct HomeIncomeSection: View {
 
 struct IncomeListScreen: View {
     @EnvironmentObject private var income: IncomeStore
+    @EnvironmentObject private var debts: DebtStore
     @EnvironmentObject private var pro: ProStore
     @StateObject private var activity: IncomeActivity
     @State private var addingSource = false
@@ -245,7 +247,7 @@ struct IncomeListScreen: View {
                     NavigationLink {
                         IncomeDetailScreen(sourceID: source.id, activity: activity)
                     } label: {
-                        IncomeCardView(summary: activity.summary(for: source, month: .now, store: income))
+                        IncomeCardView(summary: activity.summary(for: source, month: .now, store: income, debts: debts))
                     }
                     .buttonStyle(.pressableCard)
                 }
@@ -288,6 +290,7 @@ struct IncomeDetailScreen: View {
     let sourceID: UUID
     @ObservedObject var activity: IncomeActivity
     @EnvironmentObject private var income: IncomeStore
+    @EnvironmentObject private var debts: DebtStore
     @Environment(\.dismiss) private var dismiss
     @State private var month = Calendar.current.startOfMonth(for: .now)
     @State private var loggingIncome = false
@@ -309,9 +312,10 @@ struct IncomeDetailScreen: View {
     }
 
     private func content(_ source: IncomeSource) -> some View {
-        let summary = activity.summary(for: source, month: month, store: income)
+        let summary = activity.summary(for: source, month: month, store: income, debts: debts)
         let history = IncomeMonthSummary.history(source: source, months: 6, now: .now, entries: income.entries,
-                                                 expenses: activity.expenses, onlySource: income.sources.count == 1)
+                                                 expenses: activity.expenses, debtPayments: debts.payments,
+                                                 onlySource: income.sources.count == 1)
         let pastMonths = history.dropFirst() // finished months only
         let payments = income.entries(for: source.id).filter { calendar.isDate($0.date, equalTo: month, toGranularity: .month) }
 
@@ -338,6 +342,9 @@ struct IncomeDetailScreen: View {
                 row("To goals", 0 - summary.toGoals)
                 if summary.fromGoals > 0 {
                     row("Taken out of goals", summary.fromGoals)
+                }
+                if summary.toDebts > 0 {
+                    row("Paid to debts", 0 - summary.toDebts)
                 }
                 HStack {
                     Text("Left this month")

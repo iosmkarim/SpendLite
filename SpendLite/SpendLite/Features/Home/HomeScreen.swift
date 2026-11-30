@@ -80,6 +80,10 @@ struct HomeScreen: View {
                 HomeGoalsSection(viewModel: goalsViewModel, sheet: $goalSheet)
                     .padding(.horizontal)
 
+                // Debts (only once there is one)
+                HomeDebtsSection(activity: incomeActivity)
+                    .padding(.horizontal)
+
                 // Recent transactions
                 if !viewModel.recentExpenses.isEmpty {
                     RecentTransactionsSectionView(
@@ -564,6 +568,7 @@ private struct RecentTransactionsSectionView: View {
     .environmentObject(NavCoordinator())
     .environmentObject(container.pro)
     .environmentObject(container.income)
+    .environmentObject(container.debts)
 }
 
 #Preview("Empty") {
@@ -574,4 +579,5 @@ private struct RecentTransactionsSectionView: View {
     .environmentObject(NavCoordinator())
     .environmentObject(container.pro)
     .environmentObject(container.income)
+    .environmentObject(container.debts)
 }
