@@ -35,12 +35,39 @@ final class ProStore: ObservableObject {
     private let service: PurchaseService
     private let defaults: UserDefaults
     private var updatesTask: Task<Void, Never>?
+    /// What the App Store says (cached). `isPro` can also be forced on in debug builds.
+    private var purchased: Bool
 
     init(service: PurchaseService, defaults: UserDefaults) {
         self.service = service
         self.defaults = defaults
-        isPro = defaults.bool(forKey: Self.cachedKey)
+        purchased = defaults.bool(forKey: Self.cachedKey)
+        isPro = purchased
+        #if DEBUG
+        isPro = purchased || defaults.bool(forKey: Self.debugForceProKey)
+        #endif
         updatesTask = service.observeChanges { [weak self] owns in self?.set(owns) }
+    }
+
+    #if DEBUG
+    static let debugForceProKey = "debug.forcePro"
+
+    /// Debug builds only (Settings → Developer): unlock Pro without buying, for testing.
+    var debugForcePro: Bool {
+        get { defaults.bool(forKey: Self.debugForceProKey) }
+        set {
+            defaults.set(newValue, forKey: Self.debugForceProKey)
+            publish(force: false)
+        }
+    }
+    #endif
+
+    private var effectiveIsPro: Bool {
+        #if DEBUG
+        return purchased || debugForcePro
+        #else
+        return purchased
+        #endif
     }
 
     deinit { updatesTask?.cancel() }
@@ -107,9 +134,17 @@ final class ProStore: ObservableObject {
     }
 
     private func set(_ owns: Bool) {
-        guard owns != isPro || defaults.object(forKey: Self.cachedKey) == nil else { return }
-        isPro = owns
+        let firstAnswer = defaults.object(forKey: Self.cachedKey) == nil
+        purchased = owns
         defaults.set(owns, forKey: Self.cachedKey)
-        onChange?(owns)
+        publish(force: firstAnswer)
+    }
+
+    /// Updates `isPro` (and the widget) when it changed, or always on the first App Store answer.
+    private func publish(force: Bool) {
+        let value = effectiveIsPro
+        guard value != isPro || force else { return }
+        isPro = value
+        onChange?(value)
     }
 }
