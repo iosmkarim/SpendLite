@@ -9,7 +9,7 @@ import Combine
 /// Whether this user has SpendLite Pro, and buying / restoring it.
 ///
 /// Pro unlocks: receipt scan, more than `freeRecurringLimit` recurring expenses,
-/// more than `freeGoalLimit` savings goals, more than `freeIncomeLimit` income sources, and the medium + Lock Screen widgets. Everything else is free.
+/// more than `freeGoalLimit` savings goals, more than `freeIncomeLimit` income sources or `freeDebtLimit` debts, and the medium + Lock Screen widgets. Everything else is free.
 final class ProStore: ObservableObject {
 
     /// Free users can have this many recurring expenses.
@@ -18,6 +18,8 @@ final class ProStore: ObservableObject {
     static let freeGoalLimit = 1
     /// Free users can track this many income sources.
     static let freeIncomeLimit = 1
+    /// Free users can track this many debts.
+    static let freeDebtLimit = 1
     /// Remembered so Pro features don't flash "locked" at launch while StoreKit answers.
     static let cachedKey = "pro.isPro"
 
@@ -83,6 +85,11 @@ final class ProStore: ObservableObject {
     }
 
     // MARK: - Limits
+
+    /// True when a free user already has their one debt.
+    func debtLimitReached(currentCount: Int) -> Bool {
+        !isPro && currentCount >= Self.freeDebtLimit
+    }
 
     /// True when a free user already has their one income source.
     func incomeLimitReached(currentCount: Int) -> Bool {

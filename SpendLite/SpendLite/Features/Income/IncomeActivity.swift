@@ -25,8 +25,8 @@ final class IncomeActivity: ObservableObject {
             .store(in: &cancellables)
     }
 
-    func summary(for source: IncomeSource, month: Date, store: IncomeStore) -> IncomeMonthSummary {
+    func summary(for source: IncomeSource, month: Date, store: IncomeStore, debts: DebtStore) -> IncomeMonthSummary {
         IncomeMonthSummary.make(source: source, month: month, entries: store.entries, expenses: expenses,
-                                onlySource: store.sources.count == 1)
+                                debtPayments: debts.payments, onlySource: store.sources.count == 1)
     }
 }

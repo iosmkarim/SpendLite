@@ -50,6 +50,7 @@ struct TabShellView: View {
         .environmentObject(container.notifications)
         .environmentObject(container.pro)
         .environmentObject(container.income)
+        .environmentObject(container.debts)
         .sheet(isPresented: $nav.showPaywall) {
             ProPaywallView(pro: container.pro)
         }

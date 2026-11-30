@@ -5,6 +5,7 @@ struct AddExpenseAmountOnlyView: View {
     @StateObject private var viewModel: AddExpenseViewModel
     @EnvironmentObject private var pro: ProStore
     @EnvironmentObject private var income: IncomeStore
+    @EnvironmentObject private var debts: DebtStore
     /// "Paid from" (only asked when there's more than one income).
     @State private var sourceID: UUID?
     @State private var showingPaywall = false
@@ -288,15 +289,33 @@ struct AddExpenseAmountOnlyView: View {
                 }
                 .listRowBackground(Color.formRowBackground)
                 
-                if income.needsPicker {
-                    Section(title: "Paid From") {
-                        Picker("Income", selection: $sourceID) {
+                // Asked with 2+ incomes, or when there's a card / loan it could be paid with.
+                if income.needsPicker || !debts.debts.isEmpty {
+                    Section {
+                        Picker("Paid with", selection: $sourceID) {
                             Text("Not set").tag(UUID?.none)
-                            ForEach(income.sources) { source in
-                                Text(source.name).tag(UUID?.some(source.id))
+                            if !income.sources.isEmpty {
+                                Section("Income") {
+                                    ForEach(income.sources) { source in
+                                        Text(source.name).tag(UUID?.some(source.id))
+                                    }
+                                }
+                            }
+                            if !debts.debts.isEmpty {
+                                Section("Card or loan") {
+                                    ForEach(debts.debts) { debt in
+                                        Text(debt.name).tag(UUID?.some(debt.id))
+                                    }
+                                }
                             }
                         }
                         .accessibilityIdentifier("addExpense.paidFrom")
+                    } header: {
+                        SectionTitle("Paid From")
+                    } footer: {
+                        if debts.debt(sourceID) != nil {
+                            Text("Counts in your budget now, and adds to what you owe. Paying it back later isn't counted again.")
+                        }
                     }
                     .listRowBackground(Color.formRowBackground)
                 }
@@ -447,4 +466,5 @@ struct AddExpenseAmountOnlyView: View {
     }
     .environmentObject(container.pro)
     .environmentObject(container.income)
+    .environmentObject(container.debts)
 }
