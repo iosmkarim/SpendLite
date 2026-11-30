@@ -15,6 +15,8 @@ struct HomeScreen: View {
     @State private var budgetText = ""
     @StateObject private var viewModel: HomeViewModel
     @StateObject private var goalsViewModel: GoalsViewModel
+    @StateObject private var incomeActivity: IncomeActivity
+    private let goals: SavingsGoalRepository
     @State private var goalSheet: GoalSheet?
     private let expenses: ExpenseRepository
     private let recurring: RecurringExpenseRepository?
@@ -25,6 +27,8 @@ struct HomeScreen: View {
         self.recurring = recurring
         _viewModel = StateObject(wrappedValue: HomeViewModel(expenses: expense, budget: budget))
         _goalsViewModel = StateObject(wrappedValue: GoalsViewModel(goals: goals, expenses: expense))
+        _incomeActivity = StateObject(wrappedValue: IncomeActivity(expenses: expense, goals: goals))
+        self.goals = goals
     }
 
     private func openAddIfRequested() {
@@ -67,6 +71,10 @@ struct HomeScreen: View {
                     onInsights: { nav.goToInsights() }
                 )
                 .padding(.horizontal)
+
+                // Income: this month for each source
+                HomeIncomeSection(activity: incomeActivity, expenses: expenses, goals: goals)
+                    .padding(.horizontal)
 
                 // Savings goals (their own screens are pushed from here)
                 HomeGoalsSection(viewModel: goalsViewModel, sheet: $goalSheet)
@@ -555,6 +563,7 @@ private struct RecentTransactionsSectionView: View {
     }
     .environmentObject(NavCoordinator())
     .environmentObject(container.pro)
+    .environmentObject(container.income)
 }
 
 #Preview("Empty") {
@@ -564,4 +573,5 @@ private struct RecentTransactionsSectionView: View {
     }
     .environmentObject(NavCoordinator())
     .environmentObject(container.pro)
+    .environmentObject(container.income)
 }

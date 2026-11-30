@@ -43,8 +43,8 @@ private struct GoalSheetModifier: ViewModifier {
                 NavigationStack { GoalEditView(existing: goal) { viewModel.save($0, isNew: false) } }
             case .money(let goal, let withdraw):
                 NavigationStack {
-                    MoveMoneyView(goal: goal, withdraw: withdraw) { amount, date in
-                        viewModel.move(amount, goal: goal, withdraw: withdraw, date: date)
+                    MoveMoneyView(goal: goal, withdraw: withdraw) { amount, date, sourceID in
+                        viewModel.move(amount, goal: goal, withdraw: withdraw, date: date, sourceID: sourceID)
                     }
                 }
                 .presentationDetents([.medium, .large])
@@ -213,6 +213,7 @@ struct GoalsListScreen: View {
 struct GoalDetailScreen: View {
     let goalID: UUID
     @ObservedObject var viewModel: GoalsViewModel
+    @EnvironmentObject private var income: IncomeStore
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: GoalSheet?
     @State private var confirmingDelete = false
@@ -288,6 +289,28 @@ struct GoalDetailScreen: View {
             }
             .listRowBackground(Color.clear)
 
+            let bySource = sourceBreakdown(entries)
+            if !income.sources.isEmpty && !bySource.isEmpty {
+                Section(title: "Where It Came From") {
+                    ForEach(bySource, id: \.name) { row in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(row.name)
+                                Spacer()
+                                Text(row.amount.asCurrency())
+                                    .font(.headline)
+                                    .monospacedDigit()
+                            }
+                            ProgressView(value: progress.saved > 0 ? min(1, max(0, row.amount / progress.saved)) : 0)
+                                .tint(Color.savings)
+                        }
+                        .padding(.vertical, 2)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .listRowBackground(Color.formRowBackground)
+            }
+
             Section {
                 if entries.isEmpty {
                     Text("Nothing added yet.")
@@ -297,7 +320,7 @@ struct GoalDetailScreen: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.amount >= 0 ? "Added" : "Taken out")
-                                Text(entry.date.formatted(date: .abbreviated, time: .omitted))
+                                Text(historyCaption(entry))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -346,5 +369,25 @@ struct GoalDetailScreen: View {
         } message: {
             Text("The goal is removed. Money already added stays in your history and past budgets.")
         }
+    }
+}
+
+extension GoalDetailScreen {
+    /// "Nov 12, 2026 · Income 2" (the income only when there is one to show).
+    func historyCaption(_ entry: ExpenseItem) -> String {
+        let date = entry.date.formatted(date: .abbreviated, time: .omitted)
+        guard let source = income.effectiveSource(of: entry) else { return date }
+        return "\(date) · \(source.name)"
+    }
+
+    /// Net saved per income, biggest first; entries without an income are grouped as "No income set".
+    func sourceBreakdown(_ entries: [ExpenseItem]) -> [(name: String, amount: Double)] {
+        var totals: [String: Double] = [:]
+        for entry in entries {
+            totals[income.effectiveSource(of: entry)?.name ?? "No income set", default: 0] += entry.amount
+        }
+        return totals.filter { $0.value > 0.004 }
+            .map { (name: $0.key, amount: $0.value) }
+            .sorted { $0.amount > $1.amount }
     }
 }

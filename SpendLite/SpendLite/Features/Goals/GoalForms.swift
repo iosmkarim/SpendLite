@@ -129,9 +129,11 @@ struct GoalEditView: View {
 struct MoveMoneyView: View {
     let goal: SavingsGoal
     let withdraw: Bool
-    /// Returns an error to show, or nil when saved.
-    let onSave: (Double, Date) -> GoalsViewModel.MoneyError?
+    /// Returns an error to show, or nil when saved. The UUID is the income it comes from / goes back to.
+    let onSave: (Double, Date, UUID?) -> GoalsViewModel.MoneyError?
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var income: IncomeStore
+    @State private var sourceID: UUID?
 
     @State private var amountText = ""
     @State private var date = Date.now
@@ -153,6 +155,15 @@ struct MoveMoneyView: View {
                         .accessibilityIdentifier("money.amount")
                 }
                 DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
+                if income.needsPicker {
+                    Picker(withdraw ? "Back to" : "From", selection: $sourceID) {
+                        Text("Not set").tag(UUID?.none)
+                        ForEach(income.sources) { source in
+                            Text(source.name).tag(UUID?.some(source.id))
+                        }
+                    }
+                    .accessibilityIdentifier("money.source")
+                }
             } header: {
                 SectionTitle(withdraw ? "Take out of \(goal.name)" : "Add to \(goal.name)")
             } footer: {
@@ -170,16 +181,20 @@ struct MoveMoneyView: View {
         .background(Color.appBackground)
         .navigationTitle(withdraw ? "Take Out" : "Add Money")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { amountFocused = true }
+        .onAppear {
+            amountFocused = true
+            if sourceID == nil { sourceID = income.defaultSourceID }
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(withdraw ? "Take Out" : "Add") {
-                    if let failure = onSave(amount, date) {
+                    if let failure = onSave(amount, date, sourceID) {
                         error = failure.localizedDescription
                     } else {
+                        income.remember(sourceID)
                         dismiss()
                     }
                 }
