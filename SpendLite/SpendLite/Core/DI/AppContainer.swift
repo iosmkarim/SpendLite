@@ -24,6 +24,8 @@ final class AppContainer {
     let recurring: RecurringExpenseRepository
     /// Savings goals (Home → Savings goals). The money in them is stored with the expenses.
     let goals: SavingsGoalRepository
+    /// Income sources and logged payments (Settings → Income, Home).
+    let income: IncomeStore
     /// Keeps the Home Screen widget in sync. Nil for in-memory containers (tests, previews)
     /// so they never overwrite what the real widget shows.
     let widgetSync: WidgetSync?
@@ -52,6 +54,7 @@ final class AppContainer {
         self.defaults = defaults
         self.budget = UserDefaultsBudgetRepository(defaults: defaults)
         self.categoryBudgets = UserDefaultsCategoryBudgetRepository(defaults: defaults)
+        self.income = IncomeStore(stack: coreData, defaults: defaults)
         self.widgetSync = inMemory ? nil : WidgetSync(expenses: expenses, budget: budget)
         self.appLock = AppLock(store: defaults, authenticator: authenticator)
         self.notifications = NotificationManager(

@@ -41,7 +41,7 @@ struct TabShellView: View {
             // Settings
             makeTab(.settings, title: "Settings", systemImage: "gearshape.fill", navTitle: "Settings") {
                 SettingsScreen(expenses: container.expenses, budget: container.budget, recurring: container.recurring,
-                               categoryBudgets: container.categoryBudgets)
+                               categoryBudgets: container.categoryBudgets, goals: container.goals)
             }
         }
         .id(currencyCode)
@@ -49,6 +49,7 @@ struct TabShellView: View {
         .environmentObject(container.appLock)
         .environmentObject(container.notifications)
         .environmentObject(container.pro)
+        .environmentObject(container.income)
         .sheet(isPresented: $nav.showPaywall) {
             ProPaywallView(pro: container.pro)
         }

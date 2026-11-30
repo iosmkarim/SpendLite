@@ -4,6 +4,9 @@ import PhotosUI
 struct AddExpenseAmountOnlyView: View {
     @StateObject private var viewModel: AddExpenseViewModel
     @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var income: IncomeStore
+    /// "Paid from" (only asked when there's more than one income).
+    @State private var sourceID: UUID?
     @State private var showingPaywall = false
 
     @Environment(\.dismiss) private var dismiss
@@ -47,6 +50,7 @@ struct AddExpenseAmountOnlyView: View {
             _descriptionText = State(initialValue: AddExpenseViewModel.descriptionText(for: editing))
             _selectedCategory = State(initialValue: editing.categoryKind)
             _selectedDate = State(initialValue: editing.date)
+            _sourceID = State(initialValue: editing.sourceID)
         }
     }
 
@@ -58,8 +62,10 @@ struct AddExpenseAmountOnlyView: View {
             description: descriptionText,
             category: selectedCategory?.name,
             date: selectedDate,
-            repeats: repeatFrequency
+            repeats: repeatFrequency,
+            sourceID: sourceID
         ) {
+            income.remember(sourceID)
             if !viewModel.isEditing { resetForm() }
             onSaved?()
             if isPresentedAsSheet { dismiss() }
@@ -282,6 +288,19 @@ struct AddExpenseAmountOnlyView: View {
                 }
                 .listRowBackground(Color.formRowBackground)
                 
+                if income.needsPicker {
+                    Section(title: "Paid From") {
+                        Picker("Income", selection: $sourceID) {
+                            Text("Not set").tag(UUID?.none)
+                            ForEach(income.sources) { source in
+                                Text(source.name).tag(UUID?.some(source.id))
+                            }
+                        }
+                        .accessibilityIdentifier("addExpense.paidFrom")
+                    }
+                    .listRowBackground(Color.formRowBackground)
+                }
+
                 Section(title: "Date") {
                     Button {
                         withAnimation(.snappy) {
@@ -391,6 +410,8 @@ struct AddExpenseAmountOnlyView: View {
         // Bought Pro while the form was open with "Repeat" preset (e.g. from the Recurring list)? Fine.
         .onAppear {
             if pro.recurringLimitReached(currentCount: viewModel.recurringCount) { repeatFrequency = nil }
+            // New expenses start on the income used last time.
+            if !viewModel.isEditing && sourceID == nil { sourceID = income.defaultSourceID }
         }
         .photosPicker(isPresented: $showingPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
@@ -420,8 +441,10 @@ struct AddExpenseAmountOnlyView: View {
 }
 
 #Preview {
+    let container = AppContainer(inMemory: true)
     NavigationStack {
-        AddExpenseAmountOnlyView(expenses: AppContainer(inMemory: true).expenses, isPresentedAsSheet: true)
+        AddExpenseAmountOnlyView(expenses: container.expenses, isPresentedAsSheet: true)
     }
-    .environmentObject(AppContainer(inMemory: true).pro)
+    .environmentObject(container.pro)
+    .environmentObject(container.income)
 }

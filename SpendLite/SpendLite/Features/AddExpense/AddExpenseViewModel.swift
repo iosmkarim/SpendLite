@@ -48,6 +48,7 @@ final class AddExpenseViewModel: ObservableObject {
         category: String?,
         date: Date,
         repeats: RecurringExpense.Frequency? = nil,
+        sourceID: UUID? = nil,
         now: Date = .now,
         onSuccess: @escaping () -> Void
     ) {
@@ -62,7 +63,11 @@ final class AddExpenseViewModel: ObservableObject {
             date: date,
             title: trimmed.isEmpty ? categoryName : trimmed,
             amount: NSDecimalNumber(decimal: amount).doubleValue,
-            category: categoryName
+            category: categoryName,
+            // Editing keeps the links it already had.
+            recurringID: editing?.recurringID,
+            goalID: editing?.goalID,
+            sourceID: sourceID
         )
 
         isSaving = true

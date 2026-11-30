@@ -19,6 +19,8 @@ struct ExpenseItem: Identifiable, Equatable {
     /// Savings count against the monthly budget but aren't spending, so Insights and
     /// category budgets leave them out.
     var goalID: UUID? = nil
+    /// The income this was paid from (or, for savings, came from / went back to). Nil = not set.
+    var sourceID: UUID? = nil
 
     var isRecurring: Bool { recurringID != nil }
     var isSaving: Bool { goalID != nil }

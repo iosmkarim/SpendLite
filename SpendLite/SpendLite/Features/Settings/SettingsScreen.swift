@@ -29,9 +29,11 @@ struct SettingsScreen: View {
     private let recurring: RecurringExpenseRepository?
     private let budget: BudgetRepository
     private let categoryBudgets: CategoryBudgetRepository?
+    private let goals: SavingsGoalRepository?
 
     init(expenses: ExpenseRepository, budget: BudgetRepository, recurring: RecurringExpenseRepository? = nil,
-         categoryBudgets: CategoryBudgetRepository? = nil) {
+         categoryBudgets: CategoryBudgetRepository? = nil, goals: SavingsGoalRepository? = nil) {
+        self.goals = goals
         self.expenses = expenses
         self.recurring = recurring
         self.budget = budget
@@ -140,6 +142,13 @@ struct SettingsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings.budget")
+
+            NavigationLink {
+                IncomeListScreen(expenses: expenses, goals: goals)
+            } label: {
+                SettingsRow(icon: "dollarsign.circle.fill", color: .teal, title: "Income") { EmptyView() }
+            }
+            .accessibilityIdentifier("settings.income")
 
             if let categoryBudgets {
                 NavigationLink {

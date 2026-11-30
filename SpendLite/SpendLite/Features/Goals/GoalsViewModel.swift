@@ -76,7 +76,7 @@ final class GoalsViewModel: ObservableObject {
     /// Puts money into a goal (`withdraw == false`) or takes it out. Saved money counts
     /// against that month's budget; taking it out gives it back.
     @discardableResult
-    func move(_ amount: Double, goal: SavingsGoal, withdraw: Bool, date: Date) -> MoneyError? {
+    func move(_ amount: Double, goal: SavingsGoal, withdraw: Bool, date: Date, sourceID: UUID? = nil) -> MoneyError? {
         guard amount > 0, amount.isFinite else { return .invalidAmount }
         if withdraw {
             let saved = progress(for: goal.id)?.saved ?? 0
@@ -84,7 +84,7 @@ final class GoalsViewModel: ObservableObject {
         }
         let entry = ExpenseItem(id: UUID(), date: date, title: goal.name,
                                 amount: withdraw ? -amount : amount,
-                                category: SavingsGoal.categoryName, goalID: goal.id)
+                                category: SavingsGoal.categoryName, goalID: goal.id, sourceID: sourceID)
         run(expenses.addExpense(entry))
         return nil
     }
