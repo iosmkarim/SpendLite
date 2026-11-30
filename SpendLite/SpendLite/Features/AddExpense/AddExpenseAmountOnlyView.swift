@@ -400,6 +400,7 @@ struct AddExpenseAmountOnlyView: View {
             }
         }
         .navigationTitle(viewModel.isEditing ? "Edit Expense" : "Add Expense")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isPresentedAsSheet {

@@ -69,4 +69,16 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIM_ID,arch=arm64" \
             -parallel-testing-enabled NO -only-testing:SpendLiteUITests \
             -skip-testing:SpendLiteUITests/SpendLiteUITestsLaunchTests \
-            CODE_SIGNING_ALLOWED=NO -quiet
+            -resultBundlePath "$RUNNER_TEMP/UITests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/ui-tests.log" \
+            | grep -E "Test Case .*(passed|failed)|error: -\[|XCTAssert|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)|Failing tests|^\s+\S+UITests\." || true
+          grep -q "TEST SUCCEEDED" "$RUNNER_TEMP/ui-tests.log"
+
+      # On failure, keep the full report (screenshots of each failure) for 7 days.
+      - name: Upload UI test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UITests-xcresult
+          path: ${{ runner.temp }}/UITests.xcresult
+          retention-days: 7

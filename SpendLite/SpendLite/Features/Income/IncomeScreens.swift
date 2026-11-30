@@ -36,6 +36,7 @@ struct IncomeSourceForm: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .navigationTitle(existing == nil ? "New Income" : "Rename Income")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -86,6 +87,7 @@ struct LogIncomeForm: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .navigationTitle("Log Income")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { amountFocused = true }
         .toolbar {

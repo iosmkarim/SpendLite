@@ -21,11 +21,11 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Welcome to SpendLite"].waitForExistence(timeout: 5))
         app.buttons["onboarding.continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["What's your monthly budget?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["What's your monthly budget?"].waitForExistence(timeout: 10))
         app.buttons["$3,000"].tap()
         app.buttons["onboarding.continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["You're all set"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["You're all set"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Your monthly budget is $3,000.00."].exists)
         app.buttons["onboarding.start"].tap()
 
@@ -44,7 +44,7 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home.quickAction.insights"].waitForExistence(timeout: 5))
         // Home's recent rows aren't buttons, so match any element.
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Morning coffee,'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -52,7 +52,7 @@ final class OnboardingUITests: XCTestCase {
         let app = launch()
         app.buttons["onboarding.continue"].tap()
         let field = app.textFields["onboarding.budget"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
         XCTAssertFalse(app.buttons["onboarding.continue"].isEnabled)

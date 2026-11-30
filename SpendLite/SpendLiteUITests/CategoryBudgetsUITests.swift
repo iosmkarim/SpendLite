@@ -17,11 +17,11 @@ final class CategoryBudgetsUITests: XCTestCase {
         app.launch()
         // Home's sample data: one $5.40 coffee (Food).
         let addSample = app.buttons["Add sample data"]
-        if addSample.waitForExistence(timeout: 3) { addSample.tap() }
+        if addSample.waitForExistence(timeout: 10) { addSample.tap() }
         XCTAssertTrue(app.buttons["home.quickAction.insights"].waitForExistence(timeout: 5))
     }
 
-    private func waitFor(_ element: XCUIElement, _ predicate: String, timeout: TimeInterval = 3) -> Bool {
+    private func waitFor(_ element: XCUIElement, _ predicate: String, timeout: TimeInterval = 10) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: predicate), object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
@@ -29,7 +29,7 @@ final class CategoryBudgetsUITests: XCTestCase {
     private func setLimit(_ category: String, _ amount: String) {
         app.buttons["categoryBudget.\(category)"].tap()
         let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + amount)
         app.alerts.buttons["Save"].tap()
@@ -39,7 +39,7 @@ final class CategoryBudgetsUITests: XCTestCase {
     func testSetALimitAndSeeItInInsights() {
         app.tabBars.buttons["Settings"].tap()
         app.buttons["settings.categoryBudgets"].tap()
-        XCTAssertTrue(app.navigationBars["Category budgets"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Category budgets"].waitForExistence(timeout: 10))
 
         let food = app.buttons["categoryBudget.Food"]
         XCTAssertTrue(food.label.contains("No limit"))

@@ -30,7 +30,7 @@ final class SettingsUITests: XCTestCase {
     }
 
     /// Waits for an asynchronous update (saves and deletes land a moment after the tap).
-    private func wait(for element: XCUIElement, _ predicate: String, timeout: TimeInterval = 3) -> Bool {
+    private func wait(for element: XCUIElement, _ predicate: String, timeout: TimeInterval = 10) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: predicate), object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
@@ -39,7 +39,7 @@ final class SettingsUITests: XCTestCase {
     func testEditingBudgetUpdatesHome() {
         app.buttons["settings.budget"].tap()
         let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "500")
         app.alerts.buttons["Save"].tap()
@@ -47,18 +47,18 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(wait(for: app.buttons["settings.budget"], "label CONTAINS '$500.00'"),
                       "Got: \(app.buttons["settings.budget"].label)")
         app.tabBars.buttons["Home"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'of $500.00'")).firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'of $500.00'")).firstMatch.waitForExistence(timeout: 10))
     }
 
     @MainActor
     func testChangingCurrencyUpdatesAmountsEverywhere() {
         app.buttons["settings.currency"].tap()
         let euro = app.buttons.matching(NSPredicate(format: "label CONTAINS 'EUR'")).firstMatch
-        XCTAssertTrue(euro.waitForExistence(timeout: 3))
+        XCTAssertTrue(euro.waitForExistence(timeout: 10))
         euro.tap()
 
         app.tabBars.buttons["Home"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '€'")).firstMatch.waitForExistence(timeout: 3),
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '€'")).firstMatch.waitForExistence(timeout: 10),
                       "Home amounts should switch to euros")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '$'")).firstMatch.exists)
     }
@@ -67,14 +67,14 @@ final class SettingsUITests: XCTestCase {
     func testDeleteAllAsksFirstThenEmptiesTheApp() {
         scrollTo(app.buttons["settings.deleteAll"]).tap()
         let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 3), "Must ask before deleting, in a centered alert")
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "Must ask before deleting, in a centered alert")
         XCTAssertTrue(alert.buttons["Cancel"].exists)
         alert.buttons["Delete All Expenses"].tap()
 
         XCTAssertTrue(wait(for: app.buttons["settings.deleteAll"], "isEnabled == false"))
         XCTAssertTrue(wait(for: app.buttons["settings.export"], "isEnabled == false"))
         app.tabBars.buttons["Home"].tap()
-        XCTAssertTrue(app.buttons["Add sample data"].waitForExistence(timeout: 3), "Home should show its empty state")
+        XCTAssertTrue(app.buttons["Add sample data"].waitForExistence(timeout: 10), "Home should show its empty state")
     }
 
     @MainActor

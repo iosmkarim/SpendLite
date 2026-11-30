@@ -102,6 +102,7 @@ struct GoalEditView: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .navigationTitle(existing == nil ? "New Goal" : "Edit Goal")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -180,6 +181,7 @@ struct MoveMoneyView: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .navigationTitle(withdraw ? "Take Out" : "Add Money")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             amountFocused = true

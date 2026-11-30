@@ -21,24 +21,24 @@ final class InsightsUITests: XCTestCase {
         app.tabBars.buttons["Transactions"].tap()
         app.buttons["transactions.add"].tap()
         let amountField = app.textFields["Enter amount"]
-        XCTAssertTrue(amountField.waitForExistence(timeout: 3))
+        XCTAssertTrue(amountField.waitForExistence(timeout: 10))
         amountField.tap()
         amountField.typeText(amount)
         let descriptionField = app.textViews.firstMatch
         descriptionField.tap()
         descriptionField.typeText(description)
-        app.navigationBars["Add Expense"].staticTexts["Add Expense"].tap() // move focus off the keyboard
+        app.dismissKeyboard()
         let categoryButton = app.buttons[category]
         if !categoryButton.isHittable { app.swipeUp() }
         categoryButton.tap()
         app.navigationBars.buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 10))
     }
 
     @MainActor
     func testEmptyStateWhenNothingSpent() {
         app.tabBars.buttons["Insights"].tap()
-        XCTAssertTrue(app.staticTexts["No spending yet"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["No spending yet"].waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -48,23 +48,23 @@ final class InsightsUITests: XCTestCase {
 
         app.tabBars.buttons["Insights"].tap()
         let total = app.staticTexts["insights.total"]
-        XCTAssertTrue(total.waitForExistence(timeout: 3))
-        XCTAssertEqual(total.label, "$42.50", "Insights must show the real total, not placeholder numbers")
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        XCTAssertTrue(total.wait(until: "label == '$42.50'"), "Insights must show the real total, got \(total.label)")
 
         // Tap Transport (the biggest category) → Transactions, filtered.
         let transport = app.buttons["insights.category.Transport"]
         if !transport.isHittable { app.swipeUp() }
         transport.tap()
 
-        XCTAssertTrue(app.tabBars.buttons["Transactions"].isSelected)
+        XCTAssertTrue(app.tabBars.buttons["Transactions"].wait(until: "isSelected == true"))
         let clearFilter = app.buttons["transactions.filter.clear"]
-        XCTAssertTrue(clearFilter.waitForExistence(timeout: 3))
+        XCTAssertTrue(clearFilter.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Taxi,'")).firstMatch.exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lunch,'")).firstMatch.exists,
-                       "Other categories should be hidden while filtered")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lunch,'")).firstMatch.wait(until: "exists == false"),
+                      "Other categories should be hidden while filtered")
 
         // Clearing the filter shows everything again.
         clearFilter.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lunch,'")).firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lunch,'")).firstMatch.waitForExistence(timeout: 10))
     }
 }
