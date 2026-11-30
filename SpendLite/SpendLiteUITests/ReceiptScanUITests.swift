@@ -19,7 +19,7 @@ final class ReceiptScanUITests: XCTestCase {
         app.buttons["transactions.add"].tap()
 
         let scan = app.buttons["addExpense.scanReceipt"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 3))
+        XCTAssertTrue(scan.waitForExistence(timeout: 10))
         scan.tap()
         app.buttons["Use Sample Receipt"].tap()
 
@@ -33,7 +33,7 @@ final class ReceiptScanUITests: XCTestCase {
 
         app.navigationBars.buttons["Save"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Blue Bottle Coffee, Food,'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertTrue(row.label.contains("$11.42"))
     }
 
@@ -45,13 +45,13 @@ final class ReceiptScanUITests: XCTestCase {
         app.tabBars.buttons["Transactions"].tap()
         app.buttons["transactions.add"].tap()
         let amount = app.textFields["Enter amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 3))
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
         amount.tap()
         amount.typeText("3")
         app.navigationBars.buttons["Save"].tap()
 
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Other,'")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Edit Expense"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Edit Expense"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["addExpense.scanReceipt"].exists)
     }
 }

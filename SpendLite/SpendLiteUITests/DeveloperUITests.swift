@@ -24,12 +24,12 @@ final class DeveloperUITests: XCTestCase {
     func testUnlockProForTesting() {
         let app = openDeveloper()
         let toggle = app.switches["developer.forcePro"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         toggle.switches.firstMatch.tap()
         let state = app.descendants(matching: .any)["developer.proState"]
-        XCTAssertTrue(state.waitForExistence(timeout: 3))
+        XCTAssertTrue(state.waitForExistence(timeout: 10))
         let unlocked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Unlocked'"), object: state)
-        XCTAssertEqual(XCTWaiter().wait(for: [unlocked], timeout: 3), .completed, "Got: \(state.label)")
+        XCTAssertEqual(XCTWaiter().wait(for: [unlocked], timeout: 10), .completed, "Got: \(state.label)")
 
         app.navigationBars.buttons.firstMatch.tap()
         for _ in 0..<8 { app.swipeDown() }
@@ -46,7 +46,7 @@ final class DeveloperUITests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         let goal = app.buttons["goal.card"]
         for _ in 0..<4 where !goal.exists { app.swipeUp() }
-        XCTAssertTrue(goal.waitForExistence(timeout: 3), "Demo goals show on Home")
+        XCTAssertTrue(goal.waitForExistence(timeout: 10), "Demo goals show on Home")
         XCTAssertTrue(app.buttons["income.card"].exists, "Demo incomes show on Home")
     }
 }

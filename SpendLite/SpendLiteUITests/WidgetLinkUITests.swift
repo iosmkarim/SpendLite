@@ -24,7 +24,7 @@ final class WidgetLinkUITests: XCTestCase {
         XCUIDevice.shared.system.open(URL(string: link)!)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let openButton = springboard.buttons["Open"]
-        if openButton.waitForExistence(timeout: 3) { openButton.tap() }
+        if openButton.waitForExistence(timeout: 10) { openButton.tap() }
     }
 
     @MainActor

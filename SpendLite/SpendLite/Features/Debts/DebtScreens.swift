@@ -44,6 +44,7 @@ struct DebtForm: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .navigationTitle(existing == nil ? "New Debt" : "Edit Debt")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -107,6 +108,7 @@ struct PayBackForm: View {
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .navigationTitle("Pay Back")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             amountFocused = true

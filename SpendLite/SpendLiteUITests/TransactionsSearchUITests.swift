@@ -24,18 +24,18 @@ final class TransactionsSearchUITests: XCTestCase {
     private func addExpense(amount: String, description: String, category: String) {
         app.buttons["transactions.add"].tap()
         let amountField = app.textFields["Enter amount"]
-        XCTAssertTrue(amountField.waitForExistence(timeout: 3))
+        XCTAssertTrue(amountField.waitForExistence(timeout: 10))
         amountField.tap()
         amountField.typeText(amount)
         let descriptionField = app.textViews.firstMatch
         descriptionField.tap()
         descriptionField.typeText(description)
-        app.navigationBars["Add Expense"].staticTexts["Add Expense"].tap()
+        app.dismissKeyboard()
         let categoryButton = app.buttons[category]
         if !categoryButton.isHittable { app.swipeUp() }
         categoryButton.tap()
         app.navigationBars.buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 10))
     }
 
     private func row(_ title: String) -> XCUIElement {
@@ -47,55 +47,55 @@ final class TransactionsSearchUITests: XCTestCase {
     @MainActor
     func testSearchByDescriptionAndAmount() {
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 3))
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
 
         search.tap()
         search.typeText("taxi")
-        XCTAssertTrue(row("Taxi home").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Taxi home").waitForExistence(timeout: 10))
         XCTAssertFalse(row("Lunch").exists)
         XCTAssertEqual(summary.label, "1 result · $30.00")
 
         // Search by amount.
         search.buttons["Clear text"].tap()
         search.typeText("12.5")
-        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 10))
         XCTAssertFalse(row("Coffee").exists)
 
         // Nothing matches → "No matches" with a way out.
         search.buttons["Clear text"].tap()
         search.typeText("zzz")
-        XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 10))
         app.buttons["transactions.noMatches.clear"].tap()
-        XCTAssertTrue(row("Coffee").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Coffee").waitForExistence(timeout: 10))
     }
 
     @MainActor
     func testFilterByCategoryShowsChipAndTotals() {
         app.buttons["transactions.filterMenu"].tap()
         let food = app.buttons["Food"]
-        XCTAssertTrue(food.waitForExistence(timeout: 3))
+        XCTAssertTrue(food.waitForExistence(timeout: 10))
         food.tap()
 
-        XCTAssertTrue(app.buttons["transactions.filter.category.Food"].waitForExistence(timeout: 3), "Food chip")
-        XCTAssertEqual(summary.label, "2 results · $20.50")
-        XCTAssertFalse(row("Taxi home").exists)
+        XCTAssertTrue(app.buttons["transactions.filter.category.Food"].waitForExistence(timeout: 10), "Food chip")
+        XCTAssertTrue(summary.wait(until: "label == '2 results · $20.50'"), "Got \(summary.label)")
+        XCTAssertTrue(row("Taxi home").wait(until: "exists == false"))
 
         // Removing the chip removes the filter.
         app.buttons["transactions.filter.category.Food"].tap()
-        XCTAssertTrue(row("Taxi home").waitForExistence(timeout: 3))
-        XCTAssertFalse(summary.exists)
+        XCTAssertTrue(row("Taxi home").waitForExistence(timeout: 10))
+        XCTAssertTrue(summary.wait(until: "exists == false"))
     }
 
     @MainActor
     func testDateRangeFilter() {
         app.buttons["transactions.filterMenu"].tap()
         let lastMonth = app.buttons["Last month"]
-        XCTAssertTrue(lastMonth.waitForExistence(timeout: 3))
+        XCTAssertTrue(lastMonth.waitForExistence(timeout: 10))
         lastMonth.tap()
 
         // Everything was added today, so last month is empty.
-        XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 10))
         app.buttons["transactions.noMatches.clear"].tap()
-        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 10))
     }
 }

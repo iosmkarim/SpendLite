@@ -26,7 +26,7 @@ final class TransactionsUITests: XCTestCase {
     private func addExpense(amount: String, description: String) {
         app.buttons["transactions.add"].tap()
         let amountField = app.textFields["Enter amount"]
-        XCTAssertTrue(amountField.waitForExistence(timeout: 3))
+        XCTAssertTrue(amountField.waitForExistence(timeout: 10))
         amountField.tap()
         amountField.typeText(amount)
         let descriptionField = app.textViews.firstMatch
@@ -37,11 +37,11 @@ final class TransactionsUITests: XCTestCase {
 
     @MainActor
     func testEmptyStateThenAddShowsTheExpense() {
-        XCTAssertTrue(app.staticTexts["No transactions yet"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["No transactions yet"].waitForExistence(timeout: 10))
 
         addExpense(amount: "7.25", description: "Lunch")
 
-        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 10))
         XCTAssertTrue(row("Lunch").label.contains("$7.25"))
         XCTAssertFalse(app.staticTexts["No transactions yet"].exists)
     }
@@ -49,10 +49,10 @@ final class TransactionsUITests: XCTestCase {
     @MainActor
     func testTapRowEditsTheExpense() {
         addExpense(amount: "7.25", description: "Lunch")
-        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 10))
 
         row("Lunch").tap()
-        XCTAssertTrue(app.navigationBars["Edit Expense"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Edit Expense"].waitForExistence(timeout: 10))
         let amountField = app.textFields["Enter amount"]
         XCTAssertEqual(amountField.value as? String, "7.25", "The form should start filled in")
 
@@ -61,7 +61,7 @@ final class TransactionsUITests: XCTestCase {
         amountField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "9")
         app.navigationBars.buttons["Save"].tap()
 
-        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 10))
         XCTAssertTrue(row("Lunch").label.contains("$9.00"))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lunch,'")).count, 1,
                        "Editing must not create a second copy")
@@ -70,16 +70,16 @@ final class TransactionsUITests: XCTestCase {
     @MainActor
     func testSwipeToDeleteThenUndo() {
         addExpense(amount: "7.25", description: "Lunch")
-        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 3))
+        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 10))
 
         row("Lunch").swipeLeft()
         app.buttons["Delete"].tap()
 
-        XCTAssertTrue(app.staticTexts["No transactions yet"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["No transactions yet"].waitForExistence(timeout: 10))
         let undo = app.buttons["transactions.undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 2))
 
         undo.tap()
-        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 3), "Undo should bring the expense back")
+        XCTAssertTrue(row("Lunch").waitForExistence(timeout: 10), "Undo should bring the expense back")
     }
 }

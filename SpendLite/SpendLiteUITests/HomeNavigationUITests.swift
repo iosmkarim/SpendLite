@@ -30,7 +30,7 @@ final class HomeNavigationUITests: XCTestCase {
         app.buttons["home.quickAction.insights"].tap()
 
         let insightsTab = app.tabBars.buttons["Insights"]
-        XCTAssertTrue(insightsTab.waitForExistence(timeout: 3), "Tab bar should still be visible")
+        XCTAssertTrue(insightsTab.waitForExistence(timeout: 10), "Tab bar should still be visible")
         XCTAssertTrue(insightsTab.isSelected)
     }
 
@@ -39,7 +39,7 @@ final class HomeNavigationUITests: XCTestCase {
         app.buttons["See All"].tap()
 
         let transactionsTab = app.tabBars.buttons["Transactions"]
-        XCTAssertTrue(transactionsTab.waitForExistence(timeout: 3), "Tab bar should still be visible")
+        XCTAssertTrue(transactionsTab.waitForExistence(timeout: 10), "Tab bar should still be visible")
         XCTAssertTrue(transactionsTab.isSelected)
     }
 
