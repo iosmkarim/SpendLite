@@ -57,7 +57,7 @@ final class HomeViewModel: ObservableObject {
             .expensesPublisher
             .combineLatest(budget.monthlyBudgetPublisher, dayChanged)
             .map { items, monthlyBudget, _ in (items, monthlyBudget) }
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] items, monthlyBudget in
                 guard let self else { return }
 
@@ -83,7 +83,7 @@ final class HomeViewModel: ObservableObject {
         
         expenses
             .addSampleExpense()
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 self?.isAddingSampleData = false
                 if case let .failure(error) = completion {

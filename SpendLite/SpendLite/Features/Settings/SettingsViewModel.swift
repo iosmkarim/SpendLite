@@ -26,12 +26,12 @@ final class SettingsViewModel: ObservableObject {
         self.budget = budget
 
         budget.monthlyBudgetPublisher
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.monthlyBudget = $0 }
             .store(in: &cancellables)
 
         expenses.expensesPublisher
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.expenses = $0 }
             .store(in: &cancellables)
     }
@@ -57,7 +57,7 @@ final class SettingsViewModel: ObservableObject {
         guard !isDeleting else { return }
         isDeleting = true
         expenseRepository.deleteAllExpenses()
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 self?.isDeleting = false
                 if case .failure(let error) = completion {

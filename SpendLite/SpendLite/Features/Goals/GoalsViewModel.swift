@@ -30,7 +30,7 @@ final class GoalsViewModel: ObservableObject {
 
         goals.goalsPublisher
             .combineLatest(expenses.expensesPublisher)
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] goals, items in
                 guard let self else { return }
                 let savings = items.filter(\.isSaving)
@@ -95,7 +95,7 @@ final class GoalsViewModel: ObservableObject {
 
     private func run(_ publisher: AnyPublisher<Void, Error>) {
         publisher
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 if case .failure(let error) = completion { self?.errorMessage = error.localizedDescription }
             } receiveValue: { _ in }

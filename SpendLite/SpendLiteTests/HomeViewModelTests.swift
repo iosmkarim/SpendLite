@@ -28,4 +28,23 @@ struct HomeViewModelTests {
         #expect(items.count == 1)
         #expect(vm.errorMessage == nil)
     }
+
+    /// Saved data must be in place as soon as the screen is made, not one run-loop later,
+    /// or Home flashes its "no expenses yet" page at launch before showing the budget.
+    @Test func savedDataIsReadyBeforeTheFirstFrame() async throws {
+        let stack = CoreDataStack(inMemory: true)
+        let seed = CoreDataExpenseRepository(stack: stack)
+        for try await _ in seed.addSampleExpense().values {}
+
+        let repo = CoreDataExpenseRepository(stack: stack)
+        let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+        let budget = UserDefaultsBudgetRepository(defaults: defaults)
+        budget.setMonthlyBudget(1234)
+
+        let vm = HomeViewModel(expenses: repo, budget: budget)
+        // No awaiting: this is what the first frame sees.
+        #expect(vm.hasAnyExpense)
+        #expect(vm.recentExpenses.count == 1)
+        #expect(vm.summary?.monthlyBudget == 1234)
+    }
 }

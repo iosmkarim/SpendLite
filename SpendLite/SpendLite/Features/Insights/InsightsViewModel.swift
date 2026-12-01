@@ -25,7 +25,7 @@ final class InsightsViewModel: ObservableObject {
         self.calendar = calendar
 
         categoryBudgets?.limitsPublisher
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.categoryLimits = $0 }
             .store(in: &cancellables)
 
@@ -34,7 +34,7 @@ final class InsightsViewModel: ObservableObject {
             .map { items, period, _ in
                 InsightsSummary.make(period: period, expenses: items.filter { !$0.isSaving }, now: now(), calendar: calendar)
             }
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.summary = $0 }
             .store(in: &cancellables)
     }

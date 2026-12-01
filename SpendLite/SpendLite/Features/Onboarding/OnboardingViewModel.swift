@@ -90,7 +90,7 @@ final class OnboardingViewModel: ObservableObject {
 
         Publishers.MergeMany(SampleExpenses.make().map(expenses.addExpense))
             .collect()
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink(receiveCompletion: { _ in done() }, receiveValue: { _ in })
             .store(in: &cancellables)
     }
