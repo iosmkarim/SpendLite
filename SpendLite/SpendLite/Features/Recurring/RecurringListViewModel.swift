@@ -31,7 +31,7 @@ final class RecurringListViewModel: ObservableObject {
                     return a.nextDate(calendar: calendar) < b.nextDate(calendar: calendar)
                 }
             }
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in
                 self?.items = $0
                 self?.hasLoaded = true
@@ -67,7 +67,7 @@ final class RecurringListViewModel: ObservableObject {
 
     private func run(_ publisher: AnyPublisher<Void, Error>) {
         publisher
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 if case .failure(let error) = completion {
                     self?.errorMessage = error.localizedDescription

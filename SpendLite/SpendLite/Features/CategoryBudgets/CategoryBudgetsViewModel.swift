@@ -22,7 +22,7 @@ final class CategoryBudgetsViewModel: ObservableObject {
 
         expenses.expensesPublisher
             .combineLatest(categoryBudgets.limitsPublisher, budget.monthlyBudgetPublisher)
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] items, limits, monthly in
                 self?.limits = limits
                 self?.monthlyBudget = monthly

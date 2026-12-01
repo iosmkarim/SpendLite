@@ -15,12 +15,12 @@ final class IncomeActivity: ObservableObject {
 
     init(expenses: ExpenseRepository, goals: SavingsGoalRepository?) {
         expenses.expensesPublisher
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.expenses = $0 }
             .store(in: &cancellables)
         goals?.goalsPublisher
             .map { Dictionary(uniqueKeysWithValues: $0.map { ($0.id, $0.name) }) }
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.goalNames = $0 }
             .store(in: &cancellables)
     }

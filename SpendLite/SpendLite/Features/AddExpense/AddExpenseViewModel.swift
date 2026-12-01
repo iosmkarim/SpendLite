@@ -34,7 +34,7 @@ final class AddExpenseViewModel: ObservableObject {
         self.recurring = recurring
         recurring?.recurringPublisher
             .map(\.count)
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] in self?.recurringCount = $0 }
             .store(in: &cancellables)
     }
@@ -91,7 +91,7 @@ final class AddExpenseViewModel: ObservableObject {
             operation = expenses.addExpense(item)
         }
         operation
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 self?.isSaving = false
                 if case .failure(let error) = completion {

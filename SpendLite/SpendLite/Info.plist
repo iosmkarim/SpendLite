@@ -17,5 +17,10 @@
 	<string>SpendLite uses the camera to scan receipts and fill in the amount for you.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>SpendLite uses Face ID to keep your spending private.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

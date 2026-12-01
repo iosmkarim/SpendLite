@@ -40,7 +40,7 @@ final class TransactionsViewModel: ObservableObject {
                     : items
                 return (TransactionSection.byMonth(shown, calendar: calendar), shown)
             }
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] sections, shown in
                 self?.sections = sections
                 self?.resultCount = shown.count
@@ -78,7 +78,7 @@ final class TransactionsViewModel: ObservableObject {
 
     func delete(_ item: ExpenseItem) {
         expenses.deleteExpense(id: item.id)
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 if case .failure(let error) = completion {
                     self?.errorMessage = error.localizedDescription
@@ -94,7 +94,7 @@ final class TransactionsViewModel: ObservableObject {
         guard let item = recentlyDeleted else { return }
         recentlyDeleted = nil
         expenses.addExpense(item)
-            .receive(on: DispatchQueue.main)
+            .receive(on: ImmediateMainScheduler.shared)
             .sink { [weak self] completion in
                 if case .failure(let error) = completion {
                     self?.errorMessage = error.localizedDescription
