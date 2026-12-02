@@ -55,8 +55,50 @@ final class GoalsViewModel: ObservableObject {
         run(isNew ? goals.add(goal) : goals.update(goal))
     }
 
+    /// Deletes a goal and gives its money back. Each income gets back what came from it, as a
+    /// "Withdrawn" entry dated today, exactly like taking it out. It isn't spending, so the
+    /// budget doesn't change. Past months stay as they were.
     func delete(_ goal: SavingsGoal) {
-        run(goals.delete(id: goal.id))
+        let today = now()
+        let returns = Self.refunds(for: entries(for: goal.id)).map { refund in
+            ExpenseItem(id: UUID(), date: today, title: goal.name, amount: -refund.amount,
+                        category: SavingsGoal.categoryName, goalID: goal.id, sourceID: refund.sourceID)
+        }
+        let goalsRepo = goals
+        run(
+            Publishers.MergeMany(returns.map(expenses.addExpense))
+                .collect()
+                .flatMap { _ in goalsRepo.delete(id: goal.id) }
+                .eraseToAnyPublisher()
+        )
+    }
+
+    /// What deleting the goal gives back, per income (`sourceID` nil = no income recorded).
+    struct Refund: Equatable {
+        let sourceID: UUID?
+        let amount: Double
+    }
+
+    func refunds(for goal: SavingsGoal) -> [Refund] { Self.refunds(for: entries(for: goal.id)) }
+
+    /// Splits what's in a goal by the income it came from. Money taken out to one income
+    /// that came in from another is taken off the biggest shares, so the parts always add
+    /// up to what's saved.
+    static func refunds(for entries: [ExpenseItem]) -> [Refund] {
+        var net: [UUID?: Double] = [:]
+        for entry in entries { net[entry.sourceID, default: 0] += entry.amount }
+        var owedBack = net.values.filter { $0 < 0 }.reduce(0) { $0 - $1 }
+        var shares = net.filter { $0.value > 0 }
+            .map { Refund(sourceID: $0.key, amount: $0.value) }
+            .sorted { $0.amount > $1.amount }
+        for index in shares.indices where owedBack > 0 {
+            let taken = min(owedBack, shares[index].amount)
+            shares[index] = Refund(sourceID: shares[index].sourceID, amount: shares[index].amount - taken)
+            owedBack -= taken
+        }
+        return shares
+            .map { Refund(sourceID: $0.sourceID, amount: ($0.amount * 100).rounded() / 100) }
+            .filter { $0.amount >= 0.01 }
     }
 
     // MARK: - Money
@@ -73,8 +115,8 @@ final class GoalsViewModel: ObservableObject {
         }
     }
 
-    /// Puts money into a goal (`withdraw == false`) or takes it out. Saved money counts
-    /// against that month's budget; taking it out gives it back.
+    /// Puts money into a goal (`withdraw == false`) or takes it out. The money comes out of /
+    /// goes back to an income; it isn't spending, so the budget doesn't change.
     @discardableResult
     func move(_ amount: Double, goal: SavingsGoal, withdraw: Bool, date: Date, sourceID: UUID? = nil) -> MoneyError? {
         guard amount > 0, amount.isFinite else { return .invalidAmount }

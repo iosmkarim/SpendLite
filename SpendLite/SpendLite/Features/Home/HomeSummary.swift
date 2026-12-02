@@ -7,19 +7,39 @@
 
 import Foundation
 
+/// "November: you stayed $1,000 under budget." Nothing moves by itself: unspent money is
+/// already in the income it came from; this only suggests saving some of it.
+struct MonthReview: Equatable {
+    /// How many days into the new month the card is offered.
+    static let showForDays = 7
+
+    let month: Date
+    let underBy: Double
+    /// Identifies the month, so "Not now" hides it until next month: "2026-11".
+    let key: String
+
+    init(month: Date, underBy: Double, calendar: Calendar = .current) {
+        self.month = month
+        self.underBy = underBy
+        let parts = calendar.dateComponents([.year, .month], from: month)
+        key = String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+    }
+}
+
 struct HomeSummary: Equatable {
     let monthlyBudget: Double
-    /// Everything that counts against the budget this month: spending plus money saved to goals.
+    /// Spending this month: what counts against the budget. Money put into savings goals
+    /// comes out of income instead, so it isn't included.
     let totalSpent: Double
-    /// Net money put into savings goals this month (part of `totalSpent`; negative if more was taken out).
+    /// Net money put into savings goals this month (shown on its own; negative if more was taken out).
     var saved: Double = 0
 
-    /// Spending only, without savings.
-    var spending: Double { totalSpent - saved }
+    /// Spending only (same as `totalSpent`).
+    var spending: Double { totalSpent }
 
     /// Builds the summary for the calendar month containing `date`,
-    /// counting only expenses dated in that month. Money saved to goals counts too,
-    /// so "remaining" is what's really left to spend.
+    /// counting only expenses dated in that month. The budget is a spending limit:
+    /// money saved to goals is reported separately and doesn't use it up.
     static func forMonth(
         containing date: Date,
         expenses: [ExpenseItem],
@@ -27,9 +47,25 @@ struct HomeSummary: Equatable {
         calendar: Calendar = .current
     ) -> HomeSummary {
         let thisMonth = expenses.filter { calendar.isDate($0.date, equalTo: date, toGranularity: .month) }
-        let total = thisMonth.reduce(0) { $0 + $1.amount }
+        let total = thisMonth.filter { !$0.isSaving }.reduce(0) { $0 + $1.amount }
         let saved = thisMonth.filter(\.isSaving).reduce(0) { $0 + $1.amount }
         return HomeSummary(monthlyBudget: monthlyBudget, totalSpent: total, saved: saved)
+    }
+
+    /// Early in a month: how far under budget last month's spending stayed, so Home can
+    /// suggest putting some of it into a goal. Nil when there's nothing to celebrate
+    /// (no budget, no spending last month, over budget, or past the first week).
+    static func lastMonthReview(now: Date, expenses: [ExpenseItem], monthlyBudget: Double,
+                                calendar: Calendar = .current) -> MonthReview? {
+        guard monthlyBudget > 0, calendar.component(.day, from: now) <= MonthReview.showForDays,
+              let lastMonth = calendar.date(byAdding: .month, value: -1, to: now) else { return nil }
+        let spent = expenses.filter {
+            !$0.isSaving && calendar.isDate($0.date, equalTo: lastMonth, toGranularity: .month)
+        }
+        guard !spent.isEmpty else { return nil }
+        let under = monthlyBudget - spent.reduce(0) { $0 + $1.amount }
+        guard under >= 1 else { return nil }
+        return MonthReview(month: calendar.startOfMonth(for: lastMonth), underBy: under, calendar: calendar)
     }
 
     enum Status: Equatable {

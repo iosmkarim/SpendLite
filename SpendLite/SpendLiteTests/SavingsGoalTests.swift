@@ -31,33 +31,56 @@ struct SavingsGoalTests {
 
     // MARK: - Budget
 
-    @Test func savedMoneyCountsAgainstTheBudget() {
+    /// The budget is a spending limit: money saved to goals comes out of income instead.
+    @Test func savedMoneyDoesntUseTheBudget() {
         let goal = UUID()
         let summary = HomeSummary.forMonth(
             containing: date(2026, 11, 20),
             expenses: [expense(200, on: date(2026, 11, 2)), expense(300, on: date(2026, 11, 5), goal: goal)],
             monthlyBudget: 1000, calendar: calendar)
         #expect(summary.spending == 200)
-        #expect(summary.saved == 300)
-        #expect(summary.totalSpent == 500)
-        #expect(summary.remaining == 500)
+        #expect(summary.saved == 300) // shown on its own line
+        #expect(summary.totalSpent == 200)
+        #expect(summary.remaining == 800)
     }
 
-    @Test func takingMoneyOutGivesItBackToThatMonth() {
+    @Test func takingMoneyOutDoesntChangeTheBudget() {
         let goal = UUID()
         let items = [expense(300, on: date(2026, 10, 5), goal: goal), expense(-100, on: date(2026, 11, 3), goal: goal)]
         let november = HomeSummary.forMonth(containing: date(2026, 11, 20), expenses: items,
                                             monthlyBudget: 1000, calendar: calendar)
         #expect(november.saved == -100)
-        #expect(november.remaining == 1100)
+        #expect(november.remaining == 1000)
     }
 
-    @Test func savingsCanTipTheBudgetIntoAlerts() {
+    @Test func savingsDontTriggerBudgetAlerts() {
         let summary = HomeSummary.forMonth(
             containing: date(2026, 11, 20),
             expenses: [expense(500, on: date(2026, 11, 2)), expense(350, on: date(2026, 11, 3), goal: UUID())],
             monthlyBudget: 1000, calendar: calendar)
-        #expect(summary.status == .nearLimit) // 85% used, including savings
+        #expect(summary.status == .onTrack) // 50% spent; the 350 saved doesn't count
+    }
+
+    // MARK: - "You stayed under budget" (first week of a month)
+
+    @Test func lastMonthUnderBudgetIsOfferedInTheFirstWeek() {
+        let items = [expense(1200, on: date(2026, 11, 10)), expense(500, on: date(2026, 11, 12), goal: UUID())]
+        let review = HomeSummary.lastMonthReview(now: date(2026, 12, 3), expenses: items, monthlyBudget: 2000,
+                                                 calendar: calendar)
+        #expect(review?.underBy == 800) // savings aren't spending
+        #expect(review?.key == "2026-11")
+    }
+
+    @Test func noReviewWhenItWouldMeanNothing() {
+        let spent = [expense(1200, on: date(2026, 11, 10))]
+        // After the first week.
+        #expect(HomeSummary.lastMonthReview(now: date(2026, 12, 9), expenses: spent, monthlyBudget: 2000, calendar: calendar) == nil)
+        // Over budget.
+        #expect(HomeSummary.lastMonthReview(now: date(2026, 12, 2), expenses: spent, monthlyBudget: 1000, calendar: calendar) == nil)
+        // Nothing spent last month (e.g. a new user).
+        #expect(HomeSummary.lastMonthReview(now: date(2026, 12, 2), expenses: [], monthlyBudget: 2000, calendar: calendar) == nil)
+        // No budget.
+        #expect(HomeSummary.lastMonthReview(now: date(2026, 12, 2), expenses: spent, monthlyBudget: 0, calendar: calendar) == nil)
     }
 
     // MARK: - Progress
@@ -161,6 +184,71 @@ struct SavingsGoalTests {
         viewModel.deleteEntry(entry)
         await waitUntil { viewModel.progress(for: goal.id)?.saved == 0 }
         #expect(viewModel.progress(for: goal.id)?.saved == 0) // never below zero
+    }
+
+    // MARK: - Deleting a goal gives its money back
+
+    private func entry(_ amount: Double, goal: UUID, source: UUID?, on day: Date = .now) -> ExpenseItem {
+        ExpenseItem(id: UUID(), date: day, title: "Car", amount: amount,
+                    category: SavingsGoal.categoryName, goalID: goal, sourceID: source)
+    }
+
+    @Test func refundsGoBackToTheIncomeTheMoneyCameFrom() {
+        let goal = UUID(), salary = UUID(), freelance = UUID()
+        let refunds = GoalsViewModel.refunds(for: [
+            entry(300, goal: goal, source: salary),
+            entry(250, goal: goal, source: freelance),
+            entry(-50, goal: goal, source: freelance),
+        ])
+        #expect(refunds == [.init(sourceID: salary, amount: 300), .init(sourceID: freelance, amount: 200)])
+    }
+
+    @Test func moneyTakenOutToAnotherIncomeComesOffTheBiggestShare() {
+        let goal = UUID(), salary = UUID(), freelance = UUID()
+        // 500 in from Salary, 100 in from Freelance, 150 taken out to Freelance: 450 left.
+        let refunds = GoalsViewModel.refunds(for: [
+            entry(500, goal: goal, source: salary),
+            entry(100, goal: goal, source: freelance),
+            entry(-250, goal: goal, source: freelance),
+        ])
+        #expect(refunds == [.init(sourceID: salary, amount: 350)])
+        #expect(GoalsViewModel.refunds(for: [entry(100, goal: goal, source: nil), entry(-100, goal: goal, source: nil)]).isEmpty)
+    }
+
+    @Test func deletingAGoalReturnsItsMoneyToTheIncome() async throws {
+        let container = AppContainer(inMemory: true)
+        let goal = SavingsGoal(name: "Car", target: 1000)
+        let salary = UUID()
+        try await container.goals.add(goal).firstValue()
+        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
+        try await container.expenses.addExpense(entry(400, goal: goal.id, source: salary, on: lastMonth)).firstValue()
+        try await container.expenses.addExpense(entry(100, goal: goal.id, source: salary)).firstValue()
+        let viewModel = GoalsViewModel(goals: container.goals, expenses: container.expenses)
+        await waitUntil { viewModel.progress(for: goal.id)?.saved == 500 }
+
+        viewModel.delete(goal)
+        await waitUntil { viewModel.count == 0 }
+        #expect(viewModel.count == 0)
+
+        let items = await container.expenses.expensesPublisher.firstValue()
+        let back = try #require(items.first { $0.amount < 0 })
+        #expect(back.amount == -500)
+        #expect(back.sourceID == salary)
+        #expect(back.isSaving) // a "Withdrawn" entry, never spending
+        #expect(Calendar.current.isDate(back.date, equalTo: .now, toGranularity: .month))
+
+        // Salary gets all 500 back this month; last month still shows the 400 put in.
+        let source = IncomeSource(id: salary, name: "Salary")
+        let paid = [IncomeEntry(sourceID: salary, amount: 3000, date: lastMonth)]
+        let now = IncomeMonthSummary.make(source: source, month: .now, entries: paid, expenses: items, onlySource: false)
+        #expect(now.toGoals == 100)
+        #expect(now.fromGoals == 500)
+        #expect(now.available == 3000) // as if the goal never held anything
+        let before = IncomeMonthSummary.make(source: source, month: lastMonth, entries: paid, expenses: items, onlySource: false)
+        #expect(before.toGoals == 400)
+
+        // The budget never counted the savings, so it's untouched.
+        #expect(HomeSummary.forMonth(containing: .now, expenses: items, monthlyBudget: 2000).remaining == 2000)
     }
 
     // MARK: - Kept out of spending analysis

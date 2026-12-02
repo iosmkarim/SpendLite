@@ -7,8 +7,9 @@ import Foundation
 
 /// Something the user is saving for ("Vacation, $3,000 by June").
 ///
-/// Money put in or taken out is stored as an `ExpenseItem` with `goalID` set, so it
-/// counts against that month's budget like spending does (see `ExpenseItem.isSaving`).
+/// Money put in or taken out is stored as an `ExpenseItem` with `goalID` set (see
+/// `ExpenseItem.isSaving`). It comes out of / goes back to an income and is never spending,
+/// so it doesn't use the monthly budget.
 struct SavingsGoal: Identifiable, Equatable, Hashable {
     let id: UUID
     var name: String
