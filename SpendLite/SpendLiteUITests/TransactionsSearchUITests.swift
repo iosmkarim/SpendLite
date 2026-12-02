@@ -49,7 +49,11 @@ final class TransactionsSearchUITests: XCTestCase {
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10))
 
+        // Tapping the search box hides the list until something is typed.
         search.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["transactions.searchPrompt"].waitForExistence(timeout: 10))
+        XCTAssertFalse(row("Lunch").exists)
+
         search.typeText("taxi")
         XCTAssertTrue(row("Taxi home").waitForExistence(timeout: 10))
         XCTAssertFalse(row("Lunch").exists)
