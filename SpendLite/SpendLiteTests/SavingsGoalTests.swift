@@ -163,6 +163,65 @@ struct SavingsGoalTests {
         #expect(viewModel.progress(for: goal.id)?.saved == 0) // never below zero
     }
 
+    // MARK: - Deleting a goal gives its money back
+
+    private func entry(_ amount: Double, goal: UUID, source: UUID?, on day: Date = .now) -> ExpenseItem {
+        ExpenseItem(id: UUID(), date: day, title: "Car", amount: amount,
+                    category: SavingsGoal.categoryName, goalID: goal, sourceID: source)
+    }
+
+    @Test func refundsGoBackToTheIncomeTheMoneyCameFrom() {
+        let goal = UUID(), salary = UUID(), freelance = UUID()
+        let refunds = GoalsViewModel.refunds(for: [
+            entry(300, goal: goal, source: salary),
+            entry(250, goal: goal, source: freelance),
+            entry(-50, goal: goal, source: freelance),
+        ])
+        #expect(refunds == [.init(sourceID: salary, amount: 300), .init(sourceID: freelance, amount: 200)])
+    }
+
+    @Test func moneyTakenOutToAnotherIncomeComesOffTheBiggestShare() {
+        let goal = UUID(), salary = UUID(), freelance = UUID()
+        // 500 in from Salary, 100 in from Freelance, 150 taken out to Freelance: 450 left.
+        let refunds = GoalsViewModel.refunds(for: [
+            entry(500, goal: goal, source: salary),
+            entry(100, goal: goal, source: freelance),
+            entry(-250, goal: goal, source: freelance),
+        ])
+        #expect(refunds == [.init(sourceID: salary, amount: 350)])
+        #expect(GoalsViewModel.refunds(for: [entry(100, goal: goal, source: nil), entry(-100, goal: goal, source: nil)]).isEmpty)
+    }
+
+    @Test func deletingAGoalPutsItsMoneyBackIntoThisMonthsBudget() async throws {
+        let container = AppContainer(inMemory: true)
+        let goal = SavingsGoal(name: "Car", target: 1000)
+        let salary = UUID()
+        try await container.goals.add(goal).firstValue()
+        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
+        try await container.expenses.addExpense(entry(400, goal: goal.id, source: salary, on: lastMonth)).firstValue()
+        try await container.expenses.addExpense(entry(100, goal: goal.id, source: salary)).firstValue()
+        let viewModel = GoalsViewModel(goals: container.goals, expenses: container.expenses)
+        await waitUntil { viewModel.progress(for: goal.id)?.saved == 500 }
+
+        viewModel.delete(goal)
+        await waitUntil { viewModel.count == 0 }
+        #expect(viewModel.count == 0)
+
+        let items = await container.expenses.expensesPublisher.firstValue()
+        let back = try #require(items.first { $0.amount < 0 })
+        #expect(back.amount == -500)
+        #expect(back.sourceID == salary)
+        #expect(back.isSaving) // a "Withdrawn" entry, never spending
+        #expect(Calendar.current.isDate(back.date, equalTo: .now, toGranularity: .month))
+
+        // This month: 100 in, 500 back → 400 more to spend than before. Last month unchanged.
+        let thisMonth = HomeSummary.forMonth(containing: .now, expenses: items, monthlyBudget: 2000)
+        #expect(thisMonth.totalSpent == -400)
+        #expect(thisMonth.spending == 0)
+        let previous = HomeSummary.forMonth(containing: lastMonth, expenses: items, monthlyBudget: 2000)
+        #expect(previous.totalSpent == 400)
+    }
+
     // MARK: - Kept out of spending analysis
 
     @Test func savingsArentSpendingCategories() {

@@ -367,12 +367,27 @@ struct GoalDetailScreen: View {
             Button("Cancel", role: .cancel) {}
             Button("Delete Goal", role: .destructive) { viewModel.delete(goal) }
         } message: {
-            Text("The goal is removed. Money already added stays in your history and past budgets.")
+            Text(deleteMessage(progress))
         }
     }
 }
 
 extension GoalDetailScreen {
+    /// "Car Fund has $500.00 saved. Deleting it puts $500.00 back into your December budget
+    /// (Salary $300.00, Freelance $200.00)."
+    func deleteMessage(_ progress: GoalProgress) -> String {
+        let goal = progress.goal
+        guard progress.saved >= 0.01 else { return "\(goal.name) has no money in it." }
+        let month = Date.now.formatted(.dateTime.month(.wide))
+        var text = "\(goal.name) has \(progress.saved.asCurrency()) saved. "
+            + "Deleting it puts \(progress.saved.asCurrency()) back into your \(month) budget"
+        let named = viewModel.refunds(for: goal).compactMap { refund in
+            income.source(refund.sourceID).map { "\($0.name) \(refund.amount.asCurrency())" }
+        }
+        if !named.isEmpty { text += " (" + named.joined(separator: ", ") + ")" }
+        return text + ". It isn't counted as spending."
+    }
+
     /// "Nov 12, 2026 · Income 2" (the income only when there is one to show).
     func historyCaption(_ entry: ExpenseItem) -> String {
         let date = entry.date.formatted(date: .abbreviated, time: .omitted)
