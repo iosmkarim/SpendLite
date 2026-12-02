@@ -172,8 +172,8 @@ struct MoveMoneyView: View {
                     Text(error).foregroundStyle(.red)
                 } else {
                     Text(withdraw
-                         ? "This goes back into your \(month) budget."
-                         : "This counts against your \(month) budget, so it's set aside and not spent.")
+                         ? "This goes back to your income. Your budget doesn't change."
+                         : "Set aside from your income. It isn't spending, so your budget doesn't change.")
                 }
             }
             .listRowBackground(Color.formRowBackground)

@@ -58,8 +58,13 @@ final class IncomeStore: ObservableObject {
 
     /// Which income an expense counts against: its own, or the only income when there's one.
     func effectiveSource(of item: ExpenseItem) -> IncomeSource? {
-        if let own = source(item.sourceID) { return own }
-        return sources.count == 1 && item.sourceID == nil ? sources[0] : nil
+        effectiveSource(ofSourceID: item.sourceID)
+    }
+
+    /// The income a recorded source id means: that income, or the only income when none was recorded.
+    func effectiveSource(ofSourceID id: UUID?) -> IncomeSource? {
+        if let own = source(id) { return own }
+        return sources.count == 1 && id == nil ? sources[0] : nil
     }
 
     // MARK: - Sources

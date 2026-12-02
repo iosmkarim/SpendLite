@@ -341,7 +341,7 @@ struct GoalDetailScreen: View {
             } header: {
                 SectionTitle("History")
             } footer: {
-                Text("Money you add counts against that month's budget. Taking it out gives it back.")
+                Text("Money here is set aside from your income. It isn't spending, so it doesn't use your budget.")
             }
             .listRowBackground(Color.formRowBackground)
         }
@@ -373,19 +373,19 @@ struct GoalDetailScreen: View {
 }
 
 extension GoalDetailScreen {
-    /// "Car Fund has $500.00 saved. Deleting it puts $500.00 back into your December budget
-    /// (Salary $300.00, Freelance $200.00)."
+    /// "Car has $500.00 saved. Deleting it returns it to Salary ($300.00) and Freelance ($200.00).
+    /// Your budget doesn't change."
     func deleteMessage(_ progress: GoalProgress) -> String {
         let goal = progress.goal
         guard progress.saved >= 0.01 else { return "\(goal.name) has no money in it." }
-        let month = Date.now.formatted(.dateTime.month(.wide))
-        var text = "\(goal.name) has \(progress.saved.asCurrency()) saved. "
-            + "Deleting it puts \(progress.saved.asCurrency()) back into your \(month) budget"
-        let named = viewModel.refunds(for: goal).compactMap { refund in
-            income.source(refund.sourceID).map { "\($0.name) \(refund.amount.asCurrency())" }
+        let named = viewModel.refunds(for: goal).compactMap { refund -> String? in
+            guard let source = income.effectiveSource(ofSourceID: refund.sourceID) else { return nil }
+            return "\(source.name) (\(refund.amount.asCurrency()))"
         }
-        if !named.isEmpty { text += " (" + named.joined(separator: ", ") + ")" }
-        return text + ". It isn't counted as spending."
+        let to = named.isEmpty ? "it to your money"
+            : "it to " + ListFormatter.localizedString(byJoining: named)
+        return "\(goal.name) has \(progress.saved.asCurrency()) saved. Deleting it returns \(to). "
+            + "It isn't counted as spending, and your budget doesn't change."
     }
 
     /// "Nov 12, 2026 · Income 2" (the income only when there is one to show).

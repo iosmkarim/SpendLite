@@ -15,6 +15,8 @@ final class HomeViewModel: ObservableObject {
     @Published var hasAnyExpense: Bool = false
     @Published var recentExpenses: [ExpenseItem] = []
     @Published var summary: HomeSummary? = nil
+    /// Early in a month, when last month stayed under budget.
+    @Published private(set) var lastMonthReview: MonthReview?
     
     private let expenses: ExpenseRepository
     private let budget: BudgetRepository
@@ -70,6 +72,9 @@ final class HomeViewModel: ObservableObject {
                     expenses: items,
                     monthlyBudget: monthlyBudget,
                     calendar: self.calendar
+                )
+                self.lastMonthReview = HomeSummary.lastMonthReview(
+                    now: self.now(), expenses: items, monthlyBudget: monthlyBudget, calendar: self.calendar
                 )
             }
             .store(in: &cancellables)

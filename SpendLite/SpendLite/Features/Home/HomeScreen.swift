@@ -18,6 +18,9 @@ struct HomeScreen: View {
     @StateObject private var incomeActivity: IncomeActivity
     private let goals: SavingsGoalRepository
     @State private var goalSheet: GoalSheet?
+    /// The month whose "stayed under budget" card was answered ("2026-11").
+    @AppStorage("home.monthReviewDone") private var monthReviewDone = ""
+    @State private var choosingGoalForReview = false
     private let expenses: ExpenseRepository
     private let recurring: RecurringExpenseRepository?
 
@@ -43,6 +46,17 @@ struct HomeScreen: View {
         showingBudgetEditor = true
     }
 
+    /// One goal: straight to Add Money. Several: ask which. None: start one.
+    private func addToGoal(_ review: MonthReview) {
+        monthReviewDone = review.key
+        let goals = goalsViewModel.progress.map(\.goal)
+        switch goals.count {
+        case 0: goalSheet = .create
+        case 1: goalSheet = .money(goals[0], withdraw: false)
+        default: choosingGoalForReview = true
+        }
+    }
+
     private func saveBudget() {
         let cleaned = budgetText.filter { $0.isNumber || $0 == "." || $0 == "," }
             .replacingOccurrences(of: ",", with: ".")
@@ -64,6 +78,14 @@ struct HomeScreen: View {
                 // Budget card
                 BudgetCardView(summary: viewModel.summary, onEdit: startEditingBudget)
                     .padding(.horizontal)
+
+                // Start of a month: "you stayed under budget, save some of it?"
+                if let review = viewModel.lastMonthReview, review.key != monthReviewDone {
+                    MonthReviewCard(review: review, onAddToGoal: { addToGoal(review) },
+                                    onDismiss: { withAnimation(.snappy) { monthReviewDone = review.key } })
+                        .padding(.horizontal)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
 
                 // Quick actions
                 QuickActionsGridView(
@@ -99,6 +121,12 @@ struct HomeScreen: View {
         }
         .scrollIndicators(.hidden)
         .background(Color.appBackground)
+        .confirmationDialog("Add to which goal?", isPresented: $choosingGoalForReview, titleVisibility: .visible) {
+            ForEach(goalsViewModel.progress, id: \.goal.id) { progress in
+                Button(progress.goal.name) { goalSheet = .money(progress.goal, withdraw: false) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
     
     // No NavigationStack here: the Home tab already provides one (TabShellView.makeTab).
@@ -250,6 +278,59 @@ private struct HeaderSectionView: View {
     }
 }
     
+// MARK: - Last month under budget
+
+/// "🎉 November: you stayed $1,000 under budget!" Nothing moves by itself; the user decides.
+private struct MonthReviewCard: View {
+    let review: MonthReview
+    let onAddToGoal: () -> Void
+    let onDismiss: () -> Void
+
+    private var monthName: String { review.month.formatted(.dateTime.month(.wide)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Text("🎉")
+                    .font(.title)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(monthName): \(review.underBy.asCurrency()) under budget!")
+                        .font(.headline)
+                    Text("That money is still in your income. Want to put some into a goal?")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 12) {
+                Button(action: onAddToGoal) {
+                    Text("Add to Goal")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(.white)
+                        .background(Color.savings, in: Capsule())
+                }
+                .accessibilityIdentifier("home.monthReview.add")
+                Button(action: onDismiss) {
+                    Text("Not now")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(Color.savings)
+                        .background(Color.savings.opacity(0.12), in: Capsule())
+                }
+                .accessibilityIdentifier("home.monthReview.dismiss")
+            }
+        }
+        .padding(16)
+        .cardStyle()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home.monthReview")
+    }
+}
+
 //Budget card view
 private struct BudgetCardView: View {
     let summary: HomeSummary?
@@ -260,15 +341,9 @@ private struct BudgetCardView: View {
     private var saved: Double { summary?.saved ?? 0 }
     private var status: HomeSummary.Status { summary?.status ?? .onTrack }
 
-    /// Share of the budget used for the ring (0...1), spending and savings together. Full when over.
+    /// Share of the budget spent, for the ring (0...1). Full when over.
     private var usedProgress: Double {
         min(1, max(0, summary?.progress ?? 0))
-    }
-
-    /// The part of the ring that is money saved to goals (drawn in lilac after the spending part).
-    private var savedProgress: Double {
-        guard let summary, summary.monthlyBudget > 0, saved > 0 else { return 0 }
-        return min(usedProgress, saved / summary.monthlyBudget)
     }
 
     private var spentLabel: String {
@@ -276,7 +351,7 @@ private struct BudgetCardView: View {
     }
 
     private var totalSpentLabel: some View {
-        Text(saved > 0 ? "Spent" : "Total Spent")
+        Text("Total Spent")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
             .fixedSize()
@@ -361,11 +436,11 @@ private struct BudgetCardView: View {
 
                 Spacer()
 
-                ProgressRingView(progress: usedProgress, label: spentLabel, caption: saved > 0 ? "used" : "spent",
-                                 color: statusColor, savedProgress: savedProgress)
+                ProgressRingView(progress: usedProgress, label: spentLabel, caption: "spent",
+                                 color: statusColor, savedProgress: 0)
                     .frame(width: 76, height: 76)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(spentLabel) of budget \(saved > 0 ? "used, including savings" : "spent")")
+                    .accessibilityLabel("\(spentLabel) of budget spent")
             }
 
             // Side by side when it fits; stacked at large text sizes instead of truncating.
@@ -385,13 +460,14 @@ private struct BudgetCardView: View {
             .padding(.vertical, 12)
             .background(Color.insetBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
+            // Savings come out of income, not the budget: shown on their own line.
             if saved != 0 {
                 HStack {
-                    Label("Saved to goals", systemImage: "banknote.fill")
+                    Label(saved > 0 ? "Saved to goals" : "Taken out of goals", systemImage: "banknote.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.savings)
                     Spacer()
-                    Text(saved.asCurrency())
+                    Text(abs(saved).asCurrency())
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.savings)
                 }

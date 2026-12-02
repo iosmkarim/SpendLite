@@ -56,8 +56,8 @@ final class GoalsViewModel: ObservableObject {
     }
 
     /// Deletes a goal and gives its money back. Each income gets back what came from it, as a
-    /// "Withdrawn" entry dated today: the money returns to this month's budget and to that
-    /// income, exactly like taking it out. Past months stay as they were.
+    /// "Withdrawn" entry dated today, exactly like taking it out. It isn't spending, so the
+    /// budget doesn't change. Past months stay as they were.
     func delete(_ goal: SavingsGoal) {
         let today = now()
         let returns = Self.refunds(for: entries(for: goal.id)).map { refund in
@@ -115,8 +115,8 @@ final class GoalsViewModel: ObservableObject {
         }
     }
 
-    /// Puts money into a goal (`withdraw == false`) or takes it out. Saved money counts
-    /// against that month's budget; taking it out gives it back.
+    /// Puts money into a goal (`withdraw == false`) or takes it out. The money comes out of /
+    /// goes back to an income; it isn't spending, so the budget doesn't change.
     @discardableResult
     func move(_ amount: Double, goal: SavingsGoal, withdraw: Bool, date: Date, sourceID: UUID? = nil) -> MoneyError? {
         guard amount > 0, amount.isFinite else { return .invalidAmount }
