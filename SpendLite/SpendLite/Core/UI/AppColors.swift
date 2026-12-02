@@ -85,25 +85,33 @@ extension View {
     func cardStyle(cornerRadius: CGFloat = 20) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return self
-            .background(
-                LinearGradient(colors: [.cardTop, .cardBottom], startPoint: .top, endPoint: .bottom),
-                in: shape
-            )
+            .background {
+                // Shadows are cast by the plain card shape, not by the whole card with its text
+                // and icons: far less to redraw each frame, so scrolling stays smooth.
+                shape
+                    .fill(LinearGradient(colors: [.cardTop, .cardBottom], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .shadowContact, radius: 1.5, x: 0, y: 1)
+                    .shadow(color: .shadowAmbient, radius: 10, x: 0, y: 5)
+            }
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(colors: [.rimHighlight, .rimShade], startPoint: .top, endPoint: .bottom),
                     lineWidth: 1
                 )
             )
-            .shadow(color: .shadowContact, radius: 1.5, x: 0, y: 1)
-            .shadow(color: .shadowAmbient, radius: 10, x: 0, y: 5)
     }
 
     /// The hero tile: brand gradient, a glossy highlight across the top and a coloured glow below.
     func heroCardStyle(cornerRadius: CGFloat = 24) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return self
-            .background(LinearGradient.brand, in: shape)
+            .background {
+                // Glow cast by the shape only (see cardStyle).
+                shape
+                    .fill(LinearGradient.brand)
+                    .shadow(color: Color.brandStart.opacity(0.25), radius: 3, x: 0, y: 2)
+                    .shadow(color: Color.brandEnd.opacity(0.35), radius: 22, x: 0, y: 14)
+            }
             .overlay(
                 // Gloss: soft light falling on the upper part of the card.
                 shape.fill(
@@ -119,8 +127,6 @@ extension View {
                     lineWidth: 1
                 )
             )
-            .shadow(color: Color.brandStart.opacity(0.25), radius: 3, x: 0, y: 2)
-            .shadow(color: Color.brandEnd.opacity(0.35), radius: 22, x: 0, y: 14)
     }
 
     /// A small raised icon tile (category icons, quick-action icons).
@@ -128,13 +134,13 @@ extension View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return self
             .frame(width: size, height: size)
-            .background(
-                LinearGradient(colors: [color.opacity(0.24), color.opacity(0.12)],
-                               startPoint: .top, endPoint: .bottom),
-                in: shape
-            )
+            .background {
+                shape
+                    .fill(LinearGradient(colors: [color.opacity(0.24), color.opacity(0.12)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .shadow(color: color.opacity(0.18), radius: 4, x: 0, y: 2)
+            }
             .overlay(shape.strokeBorder(color.opacity(0.18), lineWidth: 1))
-            .shadow(color: color.opacity(0.18), radius: 4, x: 0, y: 2)
     }
 }
 
