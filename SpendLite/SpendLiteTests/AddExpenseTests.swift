@@ -68,6 +68,46 @@ struct AddExpenseTests {
         #expect(saved.category == "Other")
     }
 
+    // MARK: - Save only when something changed
+
+    @Test func editingStartsWithNothingToSave() throws {
+        let day = Date(timeIntervalSince1970: 1_780_000_000)
+        let source = UUID()
+        let item = ExpenseItem(id: UUID(), date: day, title: "Lunch", amount: 7.25, category: "Food", sourceID: source)
+        let vm = AddExpenseViewModel(expenses: CoreDataExpenseRepository(stack: CoreDataStack(inMemory: true)), editing: item)
+        func changed(amount: Decimal? = Decimal(string: "7.25"), description: String = "Lunch",
+                     category: ExpenseCategory? = .food, date: Date? = nil, sourceID: UUID?? = nil) -> Bool {
+            vm.hasChanges(amount: amount, description: description, category: category,
+                          date: date ?? day, sourceID: sourceID ?? source)
+        }
+
+        #expect(!changed(), "Opening an expense to edit has nothing new to save")
+        #expect(!changed(description: " Lunch  "), "Extra spaces aren't a change")
+        #expect(!changed(date: day.addingTimeInterval(60)), "Same day")
+        #expect(!changed(amount: Decimal(string: "7.250")), "Same amount typed differently")
+
+        #expect(changed(amount: 9))
+        #expect(changed(amount: nil))
+        #expect(changed(description: "Dinner"))
+        #expect(changed(category: .fun))
+        #expect(changed(date: day.addingTimeInterval(86_400 * 2)))
+        #expect(changed(sourceID: .some(nil)))
+        #expect(changed(sourceID: .some(UUID())))
+    }
+
+    @Test func blankDescriptionAndOldCategoryNamesArentChanges() {
+        // Saved with no description by an older build: title and category are the old name.
+        let item = ExpenseItem(id: UUID(), date: .now, title: "Food & Drink", amount: 3, category: "Food & Drink")
+        let vm = AddExpenseViewModel(expenses: CoreDataExpenseRepository(stack: CoreDataStack(inMemory: true)), editing: item)
+        #expect(!vm.hasChanges(amount: 3, description: AddExpenseViewModel.descriptionText(for: item),
+                               category: item.categoryKind, date: item.date, sourceID: nil))
+    }
+
+    @Test func addingAlwaysCountsAsAChange() {
+        let vm = AddExpenseViewModel(expenses: CoreDataExpenseRepository(stack: CoreDataStack(inMemory: true)))
+        #expect(vm.hasChanges(amount: 5, description: "", category: nil, date: .now, sourceID: nil))
+    }
+
     // MARK: - Helpers
 
     private func awaitCompletion(_ publisher: AnyPublisher<Void, Error>) async throws {

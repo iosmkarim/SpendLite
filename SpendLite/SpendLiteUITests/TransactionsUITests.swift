@@ -56,10 +56,20 @@ final class TransactionsUITests: XCTestCase {
         let amountField = app.textFields["Enter amount"]
         XCTAssertEqual(amountField.value as? String, "7.25", "The form should start filled in")
 
-        // Replace the amount.
+        let save = app.buttons["addExpense.save"]
+        XCTAssertFalse(save.isEnabled, "Nothing changed yet, so there's nothing to save")
+
+        // Change it, then put it back: Save turns on, then off again.
         amountField.tap()
+        amountField.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(save.isEnabled)
+        amountField.typeText("5")
+        XCTAssertFalse(save.isEnabled, "Back to the saved value")
+
+        // Replace the amount.
         amountField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "9")
-        app.navigationBars.buttons["Save"].tap()
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
 
         XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 10))
         XCTAssertTrue(row("Lunch").label.contains("$9.00"))
