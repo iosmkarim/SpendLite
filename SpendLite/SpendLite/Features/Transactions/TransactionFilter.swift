@@ -67,7 +67,8 @@ struct TransactionFilter: Equatable {
         return matchesSearch(item)
     }
 
-    /// Every word typed must appear in the description, the category name or the amount.
+    /// Every word typed must match the start of a word in the description or category name
+    /// (like Contacts and Mail: "c" finds "Coffee" and "Iced coffee", not "Pizza"), or the amount.
     /// Ignores case and accents ("cafe" finds "Café"); "5.40", "5,40" and "5.4" all find $5.40.
     private func matchesSearch(_ item: ExpenseItem) -> Bool {
         let words = trimmedSearch.split(whereSeparator: \.isWhitespace).map(String.init)
@@ -76,10 +77,13 @@ struct TransactionFilter: Equatable {
         let amount = item.amount.formatted(
             .number.grouping(.never).precision(.fractionLength(2)).locale(Locale(identifier: "en_US_POSIX"))
         )
-        let haystack = [item.title, item.isSaving ? SavingsGoal.categoryName : item.categoryKind.name]
+        let text = item.title + " " + (item.isSaving ? SavingsGoal.categoryName : item.categoryKind.name)
+        let textWords = text.split { !$0.isLetter && !$0.isNumber }
 
         return words.allSatisfy { word in
-            if haystack.contains(where: { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }) {
+            if textWords.contains(where: {
+                $0.range(of: word, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil
+            }) {
                 return true
             }
             // Amount search: accept a comma as the decimal separator and ignore a currency symbol.

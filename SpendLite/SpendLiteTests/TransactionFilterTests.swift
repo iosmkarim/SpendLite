@@ -41,6 +41,11 @@ struct TransactionFilterTests {
         ("morning tea", false),    // …so one missing word fails
         ("food", true),            // category name
         ("transport", false),
+        ("c", true),               // one letter: start of "coffee" / "Café"
+        ("m", true),
+        ("o", false),              // inside a word only: not a match ("cOffee", "mOrning")
+        ("offee", false),
+        ("nero", true),            // any word, not just the first
         ("", true),                // empty search shows everything
         ("   ", true),
     ])

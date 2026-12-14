@@ -11,6 +11,8 @@ struct TransactionsScreen: View {
     @StateObject private var viewModel: TransactionsViewModel
     @EnvironmentObject private var nav: NavCoordinator
     @State private var activeSheet: Sheet?
+    /// True while the search box is focused (tapped), even before anything is typed.
+    @State private var isSearchActive = false
 
     private let expenses: ExpenseRepository
     private let recurring: RecurringExpenseRepository?
@@ -38,7 +40,10 @@ struct TransactionsScreen: View {
         // The list must stay the root scroll view, or the large "Transactions" title disappears;
         // that's why the filter chip is a row inside the list rather than above it.
         Group {
-            if viewModel.isEmpty {
+            if isSearchActive && viewModel.filter.searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                // Search box tapped but nothing typed yet: no list until there's something to match.
+                searchPromptState
+            } else if viewModel.isEmpty {
                 if viewModel.filter.isActive {
                     noMatchesState
                 } else {
@@ -50,6 +55,7 @@ struct TransactionsScreen: View {
         }
         .searchable(
             text: $viewModel.filter.searchText,
+            isPresented: $isSearchActive,
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search description, category or amount"
         )
@@ -234,6 +240,17 @@ struct TransactionsScreen: View {
 
     // MARK: - Empty states
 
+    private var searchPromptState: some View {
+        ContentUnavailableView {
+            Label("Search transactions", systemImage: "magnifyingglass")
+        } description: {
+            Text("Start typing a description, category or amount.")
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, 40)
+        .accessibilityIdentifier("transactions.searchPrompt")
+    }
+
     private var noMatchesState: some View {
         ContentUnavailableView {
             Label("No matches", systemImage: "magnifyingglass")
@@ -241,7 +258,10 @@ struct TransactionsScreen: View {
             Text(noMatchesDescription)
         } actions: {
             Button("Clear search and filters") {
-                withAnimation(.snappy) { viewModel.clearAll() }
+                withAnimation(.snappy) {
+                    viewModel.clearAll()
+                    isSearchActive = false // close the search so the full list comes back
+                }
             }
             .accessibilityIdentifier("transactions.noMatches.clear")
         }
