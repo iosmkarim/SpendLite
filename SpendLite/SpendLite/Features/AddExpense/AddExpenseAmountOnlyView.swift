@@ -192,7 +192,17 @@ struct AddExpenseAmountOnlyView: View {
             .filter { $0.isNumber || String($0) == decimalSeparator }
         return Decimal(string: cleaned, locale: locale)
     }
-    private var canSave: Bool { (amount ?? 0) > 0 && !viewModel.isSaving }
+    /// When editing, Save turns on only once something differs from what's saved.
+    private var canSave: Bool {
+        (amount ?? 0) > 0 && !viewModel.isSaving
+            && viewModel.hasChanges(
+                amount: amount,
+                description: descriptionText,
+                category: selectedCategory,
+                date: selectedDate,
+                sourceID: sourceID
+            )
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -413,6 +423,7 @@ struct AddExpenseAmountOnlyView: View {
                     handleSave()
                 }
                 .disabled(!canSave)
+                .accessibilityIdentifier("addExpense.save")
             }
         }
         .alert(

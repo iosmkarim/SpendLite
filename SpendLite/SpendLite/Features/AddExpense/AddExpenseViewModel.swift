@@ -103,6 +103,29 @@ final class AddExpenseViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
+    // MARK: - Editing
+
+    /// Whether the form would save something different from the expense being edited.
+    /// Always true when adding. Going back to the original values counts as no change.
+    func hasChanges(
+        amount: Decimal?,
+        description: String,
+        category: ExpenseCategory?,
+        date: Date,
+        sourceID: UUID?,
+        calendar: Calendar = .current
+    ) -> Bool {
+        guard let editing else { return true }
+        let newAmount = amount.map { NSDecimalNumber(decimal: $0).doubleValue } ?? 0
+        // Compared with what the form started with (blank when the title was just the category).
+        let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        return abs(newAmount - editing.amount) >= 0.005
+            || trimmed != Self.descriptionText(for: editing).trimmingCharacters(in: .whitespacesAndNewlines)
+            || category != editing.categoryKind
+            || !calendar.isDate(date, inSameDayAs: editing.date)
+            || sourceID != editing.sourceID
+    }
+
     // MARK: - Pre-filling the form when editing
 
     /// The amount as the user would type it in their locale, without grouping ("1250.5", not "1,250.50").
